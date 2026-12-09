@@ -1,0 +1,32 @@
+# data and results are produced locally (see docs/data.md, docs/reproducibility.md)
+data/raw/
+data/processed/
+data/interim/
+results/
+!data/README.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.venv/
+venv/
+.env
+
+# tools
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

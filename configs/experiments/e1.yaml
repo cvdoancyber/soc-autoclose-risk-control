@@ -1,0 +1,46 @@
+name: e1
+description: naive recalibration under selective labels (RQ1)
+hypothesis: >
+  H1. Recalibrating the threshold from the labels that happen to be observed,
+  without weights, does not keep FNR <= beta in the closed loop: true incidents
+  that are auto-closed lose their labels, so the FNR is underestimated and the
+  violation frequency of B1 and B2 clearly exceeds delta, more so when the
+  audit rate is small. P1 is run alongside as the reference.
+# The audit rate q of the plan is settings.budget (uniform audits).
+
+methods: [b0, b1, b2, p1, oracle]
+
+criteria:
+  - id: H1
+    type: baselines_violate
+    methods: [b1, b2]
+    rule: >
+      Rejected if the one-sided binomial test fails to reject "violation
+      frequency <= delta" at the 5% level for both B1 and B2 in most
+      configurations.
+
+grid:
+  quick:
+    settings.beta: [0.05]
+    settings.budget: [0.0, 0.02]
+  full:
+    settings.beta: [0.01, 0.02, 0.05, 0.10]
+    settings.budget: [0.0, 0.005, 0.01, 0.02]
+    settings.window_hours: [6, 12, 24]
+  main:
+    settings.budget: [0.0, 0.02]
+
+table_grid:             # used with --table (real data)
+  quick:
+    settings.beta: [0.05]
+    settings.budget: [0.02]
+  full:
+    settings.beta: [0.01, 0.02, 0.05, 0.10]
+    settings.budget: [0.0, 0.005, 0.01, 0.02]
+    settings.window_hours: [6, 12, 24]
+  main:
+    settings.budget: [0.0, 0.02]
+
+compare:                # paired over streams (scripts/make_tables.py)
+  - {a: p1, b: b0, metric: rel_automation}
+  - {a: p1, b: b0, metric: missed_per_1000}

@@ -1,0 +1,60 @@
+name: e4
+description: drift over time and the adaptive target (RQ4)
+hypothesis: >
+  H4a. Under gradual drift, a sliding calibration window with an adaptive
+  target (P3) keeps the violation frequency on the deployment window at or
+  below 2 delta, while P1 exceeds it, and P3 recovers faster after the change.
+# Three drift scenarios of the plan: prevalence doubling, a new detector
+# (true incidents with less informative scores), a degraded scorer (on GUIDE:
+# the frozen model with its most important features corrupted). Gradual
+# drifts build up over 48 hours; the full grid also has abrupt ones.
+# P3 moves the target by gamma * (beta - realised FNR) after each window,
+# using the most recent matured window; the target is only ever tightened.
+
+methods: [p1, p3]
+
+data:
+  synthetic:
+    drift_ramp_hours: 48
+
+plot_windows:
+  by: data.synthetic.drift
+
+criteria:
+  - id: H4a
+    type: deployment_violation_at_most
+    method: p3
+    scenario: data.synthetic.drift
+    multiplier: 2.0
+    rule: >
+      Rejected if the deployment violation frequency of P3 exceeds 2 delta in
+      most drift scenarios.
+
+grid:
+  quick:
+    data.synthetic.drift: [prevalence, scorer]
+    settings.k_windows: [3]
+  full:
+    data.synthetic.drift: [prevalence, detector, scorer]
+    data.synthetic.drift_ramp_hours: [0, 48]
+    settings.k_windows: [1, 3, 7]
+    method.aci_gamma@p3: [0.1, 0.5, 1.0]
+  main:
+    data.synthetic.drift: [prevalence, detector, scorer]
+
+# On GUIDE the new-detector scenario is a table of its own (prepared with
+# --holdout-detector-frac; detectors unseen in training appear in S3): run E4
+# on it and read the rows without injected drift (data.drift.type empty).
+table_grid:
+  quick:
+    data.drift.type: [null, prevalence, scorer]
+  full:
+    data.drift.type: [null, prevalence, scorer]
+    settings.k_windows: [1, 3, 7]
+    method.aci_gamma@p3: [0.1, 0.5, 1.0]
+  main:
+    data.drift.type: [null, prevalence, scorer]
+
+compare:
+  - {a: p3, b: p1, metric: viol_dep, where: {after_drift: true}}
+  - {a: p3, b: p1, metric: rel_automation}

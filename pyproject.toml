@@ -1,0 +1,72 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soc-autoclose-risk-control"
+version = "0.1.0"
+description = "Certified auto-closing of SOC alerts under selective labels: audit-calibrated risk control with finite-sample guarantees"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "ChuVanDoan" }]
+keywords = [
+    "security operations",
+    "alert triage",
+    "risk control",
+    "selective labels",
+    "learn then test",
+    "testing by betting",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Security",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "pyyaml>=6.0",
+    "matplotlib>=3.7",
+    "joblib>=1.3",
+]
+
+[project.optional-dependencies]
+lightgbm = ["lightgbm>=4.0"]
+parquet = ["pyarrow>=14"]
+dev = ["pytest>=7.4", "ruff>=0.16,<0.17"]
+all = ["soc-autoclose-risk-control[lightgbm,parquet,dev]"]
+
+[project.scripts]
+autoclose-run = "autoclose.experiments.run:main"
+autoclose-report = "autoclose.eval.report:main"
+autoclose-prepare-guide = "autoclose.data.guide:main"
+autoclose-prepare-alerts = "autoclose.data.prepare_alerts:main"
+autoclose-train-scorer = "autoclose.scorers.train:main"
+
+[project.urls]
+Repository = "https://github.com/cvdoancyber/soc-autoclose-risk-control"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["slow: statistical tests with many Monte Carlo repetitions"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E741", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B018"]

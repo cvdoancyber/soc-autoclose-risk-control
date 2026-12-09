@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "soc-autoclose-risk-control: certified auto-closing of SOC alerts under selective labels"
+type: software
+authors:
+  - name: "ChuVanDoan"
+version: 0.1.0
+date-released: 2026-12-09
+license: MIT
+repository-code: "https://github.com/cvdoancyber/soc-autoclose-risk-control"
+keywords:
+  - security operations center
+  - alert triage
+  - risk control
+  - selective labels
+  - testing by betting

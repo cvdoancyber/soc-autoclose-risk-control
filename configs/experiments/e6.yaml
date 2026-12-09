@@ -1,0 +1,46 @@
+name: e6
+description: label delay and label noise (RQ4)
+hypothesis: >
+  H4c. Using only matured labels keeps the certificate valid; long delays only
+  reduce automation (later first certificate, staler calibration).
+# Long delays need long streams: the maturity horizon is the 99th percentile of
+# the delay (about 154 h for a 48 h median). Synthetic streams last four weeks;
+# GUIDE streams are extended with bootstrap copies of S3 (data.extend).
+# Label noise and the decision time are data-preparation factors on GUIDE:
+# prepare the tables with --bp-as-positive and --delta-minutes 0 / 60
+# (scripts/prepare_guide.sh with VARIANTS=1) and run once per table.
+
+methods: [p1, p2]
+
+data:
+  synthetic:
+    hours: 672
+  extend: 3
+
+criteria:
+  - id: H4c
+    type: simultaneous_validity
+    methods: [p1, p2]
+    rule: >
+      Rejected if P1 or P2, using matured labels only, has a violation
+      frequency above delta (simultaneous Clopper-Pearson lower bound).
+
+grid:
+  quick:
+    settings.delays.audited_median_h: [8, 48]
+  full:
+    settings.delays.audited_median_h: [4, 8, 24, 48]
+    settings.budget: [0.02, 0.05]
+  main:
+    settings.delays.audited_median_h: [4, 8, 24, 48]
+
+table_grid:
+  quick:
+    settings.delays.audited_median_h: [8, 48]
+  full:
+    settings.delays.audited_median_h: [4, 8, 24, 48]
+  main:
+    settings.delays.audited_median_h: [4, 8, 24, 48]
+
+compare:
+  - {a: p2, b: p1, metric: rel_automation}

@@ -1,0 +1,60 @@
+name: e5
+description: heterogeneous and new tenants (RQ4)
+hypothesis: >
+  H4b. Mondrian calibration per tenant group (P4) lowers the violation
+  frequency of the worst group compared with pooled calibration (P1).
+# Every method is evaluated on the same tenant groups: volume quartiles on
+# history plus one group of tenants that only appear in S3 (held-out tenants
+# on GUIDE). Each group is certified at delta / G with its own labeled
+# positives, so the audit budget and the calibration memory are larger than in
+# E1.
+
+methods: [p1, p4]
+
+settings:
+  eval_groups: 4
+  budget: 0.05
+  k_windows: 7
+
+data:
+  synthetic:
+    hours: 336
+    new_tenant_fraction: 0.2
+    new_tenant_logit_shift: 1.0
+
+criteria:
+  - id: H4b
+    type: paired_significant
+    compare: {a: p4, b: p1, metric: worst_group_viol_in}
+    direction: less
+    rule: >
+      Rejected if the difference in worst-group violations is not significant
+      (Wilcoxon signed-rank over streams, Holm, 5%).
+
+grid:
+  quick:
+    method.n_groups@p4: [4]
+    method.weighting@p4: [false]
+  full:
+    method.n_groups@p4: [2, 4, 8]
+    method.weighting@p4: [false, true]
+  main:
+    method.n_groups@p4: [4]
+    method.weighting@p4: [false, true]
+
+table_grid:             # held-out tenants join in S3 as new tenants
+  quick:
+    data.heldout: [new_tenants]
+    method.n_groups@p4: [4]
+  full:
+    data.heldout: [new_tenants]
+    method.n_groups@p4: [2, 4, 8]
+    method.weighting@p4: [false, true]
+  main:
+    data.heldout: [new_tenants]
+    method.n_groups@p4: [4]
+    method.weighting@p4: [false, true]
+
+compare:
+  - {a: p4, b: p1, metric: worst_group_viol_in}
+  - {a: p4, b: p1, metric: rel_automation}

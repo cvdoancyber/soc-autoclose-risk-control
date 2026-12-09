@@ -1,0 +1,44 @@
+name: ablations
+description: one factor at a time around the main configuration (plan section 8.4)
+hypothesis: >
+  No hypothesis: sensitivity of validity and automation of P1 to the
+  estimator, the grid size, the window length, the calibration memory, the
+  warm-up audit rate, delta and the score quality. A poor scorer must not
+  break validity, only reduce automation (a check of M2).
+# Bounds are compared in E2. The decision time and the BenignPositive label
+# are data-preparation factors on GUIDE (see docs/data.md).
+
+methods: [p1]
+
+criteria:
+  - id: M2 check
+    type: simultaneous_validity
+    methods: [p1]
+    rule: Rejected if any configuration has a violation frequency above delta.
+
+grid:
+  quick:
+    - {method.estimator: [ht, dr]}
+    - {data.synthetic.quality: [good, poor]}
+  full:
+    - {method.estimator: [ht, dr]}
+    - {settings.grid_size: [50, 200, 1000]}
+    - {settings.window_hours: [6, 12, 24]}
+    - {settings.k_windows: [1, 3, 7]}
+    - {settings.q0: [0.02, 0.05, 0.10]}
+    - {settings.delta: [0.05, 0.10]}
+    - {data.synthetic.quality: [good, medium, poor]}
+  main:
+    - {method.estimator: [ht, dr]}
+    - {data.synthetic.quality: [good, medium, poor]}
+
+table_grid:
+  quick:
+    - {method.estimator: [ht, dr]}
+  full:
+    - {method.estimator: [ht, dr]}
+    - {settings.grid_size: [50, 200, 1000]}
+    - {settings.window_hours: [6, 12, 24]}
+    - {settings.k_windows: [1, 3, 7]}
+    - {settings.q0: [0.02, 0.05, 0.10]}
+    - {settings.delta: [0.05, 0.10]}
