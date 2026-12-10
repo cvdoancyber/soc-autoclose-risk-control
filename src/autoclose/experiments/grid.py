@@ -1,20 +1,20 @@
-"""Expand an experiment description (YAML) into concrete run configurations.
+"""Mở rộng mô tả thực nghiệm (YAML) thành các cấu hình chạy cụ thể.
 
-Grid keys
----------
-``settings.<field>``         simulation setting (``SimSettings``)
-``data.<path>``              data option, e.g. ``data.synthetic.drift``
-``method.<field>``           method option (``MethodSpec``)
-``<key>@m1,m2``              the factor applies only to methods m1, m2
-``<key1>+<key2>``            zipped factor: values are pairs, varied together
+Khóa của grid
+-------------
+``settings.<field>``         thiết lập mô phỏng (``SimSettings``)
+``data.<path>``              tùy chọn dữ liệu, ví dụ ``data.synthetic.drift``
+``method.<field>``           tùy chọn phương pháp (``MethodSpec``)
+``<key>@m1,m2``              yếu tố chỉ áp dụng cho phương pháp m1, m2
+``<key1>+<key2>``            yếu tố ghép cặp: giá trị là các cặp, thay đổi cùng nhau
 
-A profile may also hold a list of such grids (e.g. one factor at a time for
-ablations); their configurations are pooled. A profile without a grid runs
-the defaults only (the main configuration).
+Một profile cũng có thể chứa một danh sách các grid như vậy (ví dụ thay đổi
+từng yếu tố một cho ablation); các cấu hình của chúng được gộp lại. Profile
+không có grid chỉ chạy giá trị mặc định (cấu hình chính).
 
-Configurations that end up identical (a factor that does not apply to a
-method) are run once. ``skip`` rules drop combinations, e.g. a certified
-method without audits.
+Các cấu hình trở nên giống hệt nhau (một yếu tố không áp dụng cho một phương
+pháp) chỉ chạy một lần. Quy tắc ``skip`` loại bỏ các tổ hợp, ví dụ một phương
+pháp có chứng nhận nhưng không có audit.
 """
 
 from __future__ import annotations
@@ -54,7 +54,7 @@ def _assign(key: str, value, method: str, settings: dict, data: dict, overrides:
     elif key.startswith("method."):
         overrides[key[len("method.") :]] = value
     else:
-        raise ValueError(f"grid key {key!r} must start with settings., data. or method.")
+        raise ValueError(f"khóa grid {key!r} phải bắt đầu bằng settings., data. hoặc method.")
 
 
 def _matches(rule: dict, method: str, factors: dict) -> bool:
@@ -67,7 +67,7 @@ def expand(exp: dict, profile: str, base: dict | None = None) -> list[RunConfig]
         out: dict[str, RunConfig] = {}
         for sub in grid:
             for cfg in _expand_one(exp, sub or {}, base or {}):
-                if cfg.config_id in out:  # shared point (e.g. the defaults): keep every factor label
+                if cfg.config_id in out:  # điểm dùng chung (ví dụ giá trị mặc định): giữ mọi nhãn yếu tố
                     known = out[cfg.config_id].factors
                     known.update({k: v for k, v in cfg.factors.items() if known.get(k) is None})
                 else:
@@ -96,7 +96,7 @@ def _expand_one(exp: dict, grid: dict, base: dict) -> list[RunConfig]:
             if any(_matches(rule, method, factors) for rule in exp.get("skip") or []):
                 continue
             spec = METHODS.get(method)
-            if spec is not None:  # an override equal to the method's default changes nothing
+            if spec is not None:  # ghi đè bằng đúng giá trị mặc định của phương pháp thì không thay đổi gì
                 overrides = {k: v for k, v in overrides.items() if getattr(spec, k, object()) != v}
             sig = json.dumps([method, overrides, settings, data], sort_keys=True, default=str)
             if sig not in configs:

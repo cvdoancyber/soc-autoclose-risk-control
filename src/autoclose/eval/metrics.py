@@ -1,4 +1,4 @@
-"""Aggregate per-window simulation records into one row per configuration and method."""
+"""Tổng hợp bản ghi mô phỏng theo window thành một dòng cho mỗi cấu hình và phương pháp."""
 
 from __future__ import annotations
 
@@ -9,23 +9,22 @@ from .stats import binom_test_greater, clopper_pearson, cluster_bootstrap_ci, on
 
 
 def summarize(runs: pd.DataFrame, by: list[str], delta: float, seed: int = 0, n_boot: int = 1000) -> pd.DataFrame:
-    """Summary metrics per group.
+    """Chỉ số tổng hợp theo nhóm.
 
-    Columns
+    Các cột
     -------
     viol_in_rate, viol_in_lo, viol_in_hi
-        Frequency of in-window violations over all (stream, window) pairs with a
-        cluster-bootstrap interval over streams.
+        Tần suất vi phạm trong window trên mọi cặp (stream, window), kèm khoảng
+        cluster bootstrap theo stream.
     viol_in_k, viol_in_n, viol_in_cp_hi, viol_in_p
-        The same event on one window per stream: count, number of streams,
-        upper 95% Clopper-Pearson bound and the binomial p-value of
-        "frequency <= delta".
+        Cùng sự kiện đó trên một window mỗi stream: số lần, số stream, cận trên
+        Clopper-Pearson 95% và p-value nhị thức của "tần suất <= delta".
     viol_dep_rate
-        Frequency of violations on the deployment window (effect of drift).
+        Tần suất vi phạm trên window triển khai (tác động của drift).
     rel_automation_mean, rel_automation_median
-        Auto-closed share relative to the oracle.
+        Tỷ lệ auto-close so với oracle.
     audit_rate_mean
-        Audits per auto-closed incident, pooled over all windows.
+        Số audit trên mỗi incident bị auto-close, gộp trên mọi window.
     """
     rows = []
     for key, part in runs.groupby(by, dropna=False, sort=True):
@@ -50,7 +49,7 @@ def summarize(runs: pd.DataFrame, by: list[str], delta: float, seed: int = 0, n_
             automation_mean=float(part["automation"].mean()),
             rel_automation_mean=float(rel.mean()),
             rel_automation_median=float(rel.median()),
-            # audits per auto-closed incident, pooled over windows (windows that close nothing do not count)
+            # số audit trên mỗi incident bị auto-close, gộp trên các window (window không đóng gì không tính)
             audit_rate_mean=float(part["n_audited"].sum() / part["n_closed"].sum()) if part["n_closed"].sum() else 0.0,
             missed_per_1000_mean=float(part["missed_per_1000"].mean()),
             load_per_day_mean=float(part["load_per_day"].mean()),
@@ -71,12 +70,12 @@ def summarize(runs: pd.DataFrame, by: list[str], delta: float, seed: int = 0, n_
 
 
 def recovery_windows(runs: pd.DataFrame, change_window: int, by: list[str], level: float) -> pd.DataFrame:
-    """Windows from the change point until the deployment violation rate is back at most ``level``.
+    """Số window từ điểm thay đổi đến khi tỷ lệ deployment violation trở lại không vượt ``level``.
 
-    The curve is the violation frequency across streams per window. A
-    configuration that never exceeds ``level`` after the change recovers in 0
-    windows; one that exceeds it and never comes back is censored (NaN).
-    ``windows_above`` counts the windows after the change above ``level``.
+    Đường cong là tần suất vi phạm trên các stream theo từng window. Cấu hình không
+    bao giờ vượt ``level`` sau điểm thay đổi phục hồi sau 0 window; cấu hình đã vượt
+    và không bao giờ trở lại bị kiểm duyệt (NaN). ``windows_above`` đếm số window
+    sau điểm thay đổi nằm trên ``level``.
     """
     out = []
     for key, part in runs.groupby(by, dropna=False):

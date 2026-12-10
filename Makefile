@@ -6,16 +6,16 @@ TABLE ?= data/processed/guide_scored_gbm.parquet
 .PHONY: help install test test-all lint format quick full main $(addprefix e,1 2 3 4 5 6 7) ablations guide guide-runs report docker clean
 
 help:
-	@echo "install     install the package with development tools"
-	@echo "test        fast tests;  test-all: include the slow statistical tests"
-	@echo "lint        ruff check and format check"
-	@echo "quick       all experiments, quick profile (synthetic), then reports"
-	@echo "full        all experiments, full profile (synthetic), then reports"
-	@echo "main        main configuration of every experiment, 500 streams, then reports"
-	@echo "e1 .. e7    one experiment (PROFILE=quick|full|main, JOBS=n); ablations likewise"
-	@echo "guide       download and prepare GUIDE (needs the Kaggle CLI)"
-	@echo "guide-runs  E1-E6 on the prepared GUIDE table (TABLE=...)"
-	@echo "report      write results/*/*/report.md"
+	@echo "install     cài package kèm công cụ phát triển"
+	@echo "test        kiểm thử nhanh;  test-all: gồm cả kiểm thử thống kê chậm"
+	@echo "lint        ruff check và kiểm tra format"
+	@echo "quick       mọi thực nghiệm, profile quick (dữ liệu tổng hợp), rồi sinh báo cáo"
+	@echo "full        mọi thực nghiệm, profile full (dữ liệu tổng hợp), rồi sinh báo cáo"
+	@echo "main        cấu hình chính của mọi thực nghiệm, 500 stream, rồi sinh báo cáo"
+	@echo "e1 .. e7    một thực nghiệm (PROFILE=quick|full|main, JOBS=n); ablations tương tự"
+	@echo "guide       tải và chuẩn bị GUIDE (cần Kaggle CLI)"
+	@echo "guide-runs  E1-E6 trên bảng GUIDE đã chuẩn bị (TABLE=...)"
+	@echo "report      ghi results/*/*/report.md"
 
 install:
 	$(PYTHON) -m pip install -e ".[dev]"

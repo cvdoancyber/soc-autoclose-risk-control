@@ -1,14 +1,14 @@
 name: e6
-description: label delay and label noise (RQ4)
+description: label delay và label nhiễu (RQ4)
 hypothesis: >
-  H4c. Using only matured labels keeps the certificate valid; long delays only
-  reduce automation (later first certificate, staler calibration).
-# Long delays need long streams: the maturity horizon is the 99th percentile of
-# the delay (about 154 h for a 48 h median). Synthetic streams last four weeks;
-# GUIDE streams are extended with bootstrap copies of S3 (data.extend).
-# Label noise and the decision time are data-preparation factors on GUIDE:
-# prepare the tables with --bp-as-positive and --delta-minutes 0 / 60
-# (scripts/prepare_guide.sh with VARIANTS=1) and run once per table.
+  H4c. Chỉ dùng label đã matured thì chứng nhận vẫn hợp lệ; delay dài chỉ làm
+  giảm automation (chứng nhận đầu tiên đến muộn hơn, calibration cũ hơn).
+# Delay dài cần stream dài: mốc maturity là phân vị 99% của delay (khoảng
+# 154 giờ khi trung vị là 48 giờ). Stream tổng hợp dài bốn tuần; stream GUIDE
+# được kéo dài bằng các bản bootstrap của S3 (data.extend).
+# Label nhiễu và thời điểm quyết định là các yếu tố ở bước chuẩn bị dữ liệu
+# GUIDE: tạo bảng với --bp-as-positive và --delta-minutes 0 / 60
+# (scripts/prepare_guide.sh với VARIANTS=1) rồi chạy một lần cho mỗi bảng.
 
 methods: [p1, p2]
 
@@ -22,8 +22,8 @@ criteria:
     type: simultaneous_validity
     methods: [p1, p2]
     rule: >
-      Rejected if P1 or P2, using matured labels only, has a violation
-      frequency above delta (simultaneous Clopper-Pearson lower bound).
+      Bác bỏ nếu P1 hoặc P2, chỉ dùng label đã matured, có tần suất vi phạm
+      lớn hơn delta (cận dưới Clopper-Pearson đồng thời).
 
 grid:
   quick:

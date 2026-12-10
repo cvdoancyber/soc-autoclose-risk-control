@@ -1,11 +1,10 @@
-"""Threshold selection by fixed-sequence testing (RCPS and Learn then Test).
+"""Chọn threshold bằng fixed-sequence testing (RCPS và Learn then Test).
 
-The risk of "close if s <= tau" is nondecreasing in ``tau``. Testing the
-hypotheses ``H_k: risk(tau_k) > level`` in increasing order of ``tau`` at
-level ``delta`` each, and stopping at the first one that cannot be rejected,
-controls the probability of declaring any unsafe threshold safe at ``delta``
-without splitting ``delta`` over the grid (Bates et al., 2021; Angelopoulos
-et al., 2025).
+Rủi ro của "đóng nếu s <= tau" không giảm theo ``tau``. Kiểm định các giả thuyết
+``H_k: risk(tau_k) > level`` theo thứ tự ``tau`` tăng dần, mỗi giả thuyết ở mức
+``delta``, và dừng ở giả thuyết đầu tiên không bác bỏ được, sẽ giữ xác suất kết
+luận sai một threshold không an toàn là an toàn ở mức ``delta`` mà không cần chia
+``delta`` cho grid (Bates và cộng sự, 2021; Angelopoulos và cộng sự, 2025).
 """
 
 from __future__ import annotations
@@ -26,11 +25,11 @@ from .estimators import (
 )
 
 NO_AUTOCLOSE = -np.inf
-"""Threshold that closes nothing; returned when no candidate can be certified."""
+"""Threshold không đóng gì; trả về khi không ứng viên nào được chứng nhận."""
 
 
 def score_grid(s: np.ndarray, size: int = 200) -> np.ndarray:
-    """Candidate thresholds: ``size`` quantiles of the scores (uses no labels)."""
+    """Threshold ứng viên: ``size`` phân vị của score (không dùng label)."""
     s = np.asarray(s, dtype=float)
     if s.size == 0:
         return np.empty(0)
@@ -38,10 +37,10 @@ def score_grid(s: np.ndarray, size: int = 200) -> np.ndarray:
 
 
 def fixed_sequence(taus: np.ndarray, is_safe: Callable[[float], bool]) -> tuple[float, int]:
-    """Walk up the sorted grid and stop at the first threshold that is not certified.
+    """Đi lên grid đã sắp xếp và dừng ở threshold đầu tiên không được chứng nhận.
 
-    Returns the last certified threshold (``NO_AUTOCLOSE`` if none) and the
-    number of certified thresholds.
+    Trả về threshold được chứng nhận cuối cùng (``NO_AUTOCLOSE`` nếu không có) và
+    số threshold được chứng nhận.
     """
     tau_hat, n_safe = NO_AUTOCLOSE, 0
     for tau in np.sort(np.asarray(taus, dtype=float)):
@@ -67,83 +66,82 @@ def rcps_threshold(
     procedure: str = "auto",
     min_region: int | None = None,
 ) -> float:
-    """Largest threshold whose risk is certified to be at most ``level``.
+    """Threshold lớn nhất có rủi ro được chứng nhận không vượt ``level``.
 
     Parameters
     ----------
     cs
-        Calibration data (hidden labels already masked).
+        Dữ liệu calibration (label ẩn đã được che).
     level
-        Target ``beta`` for the FNR, or ``alpha`` for the FOR.
+        Target ``beta`` cho FNR, hoặc ``alpha`` cho FOR.
     delta
-        Error probability of the certificate.
+        Xác suất sai của chứng nhận.
     pi_floor
-        Lower bound on the propensities that sets the range of the terms:
-        one constant for all incidents, or one value per incident, each fixed
-        by the audit design before that incident arrived. ``None`` uses
-        ``cs.floor``. Per-incident floors give each term its own range, which
-        keeps the evidence of incidents decided under a generous design (the
-        warm-up, a window that closed nothing) at full strength. A floor of 0
-        (closed incidents that could never be audited) makes the risk
-        unidentifiable and nothing is certified.
+        Cận dưới của propensity, xác định miền giá trị của các số hạng: một hằng
+        số cho mọi incident, hoặc một giá trị cho mỗi incident, mỗi giá trị do
+        audit design cố định trước khi incident đó đến. ``None`` thì dùng
+        ``cs.floor``. Floor theo từng incident cho mỗi số hạng miền giá trị riêng,
+        giữ nguyên sức nặng của bằng chứng từ các incident được quyết định dưới
+        một design rộng rãi (warm-up, window không đóng gì). Floor bằng 0 (incident
+        bị đóng không bao giờ có thể được audit) làm rủi ro không định danh được
+        và không có gì được chứng nhận.
     bound
-        ``"hoeffding"``, ``"eb"`` or ``"betting"``.
+        ``"hoeffding"``, ``"eb"`` hoặc ``"betting"``.
     estimator
-        ``"ht"`` (Horvitz-Thompson) or ``"dr"`` (doubly robust, needs ``cs.m``).
+        ``"ht"`` (Horvitz-Thompson) hoặc ``"dr"`` (doubly robust, cần ``cs.m``).
     risk
-        ``"fnr"`` or ``"for"``.
+        ``"fnr"`` hoặc ``"for"``.
     weights, w_max
-        Optional density-ratio weights in ``[0, w_max]`` (covariate shift between
-        tenants). The guarantee then holds only as far as the weights are exact.
+        Density-ratio weights tùy chọn trong ``[0, w_max]`` (covariate shift giữa
+        các tenant). Khi đó bảo đảm chỉ đúng trong chừng mực trọng số chính xác.
     procedure
-        ``"fixed_sequence"`` (default) needs a risk that is nondecreasing in
-        ``tau``: true for the FNR, and for the FOR when the probability of a true
-        incident increases with the score. ``"bonferroni"`` tests every grid
-        point at ``delta / K`` and keeps the largest certified one; it needs no
-        monotonicity but is conservative.
+        ``"fixed_sequence"`` (mặc định) cần rủi ro không giảm theo ``tau``: đúng
+        với FNR, và với FOR khi xác suất là incident thật tăng theo score.
+        ``"bonferroni"`` kiểm định mọi điểm của grid ở mức ``delta / K`` và giữ
+        điểm lớn nhất được chứng nhận; không cần tính đơn điệu nhưng bảo thủ.
     min_region
-        The fixed sequence starts at the first candidate whose region
-        ``{s <= tau}`` holds at least this many incidents (uses no labels).
-        The FOR has almost no evidence at very small ``tau``, so its default is
-        1000; the FNR uses every incident at every ``tau`` and starts at 0.
+        Fixed sequence bắt đầu từ ứng viên đầu tiên có vùng ``{s <= tau}`` chứa ít
+        nhất số incident này (không dùng label). FOR gần như không có bằng chứng
+        khi ``tau`` rất nhỏ, nên mặc định là 1000; FNR dùng mọi incident ở mọi
+        ``tau`` và bắt đầu từ 0.
     """
     if cs.n == 0:
         return NO_AUTOCLOSE
     if pi_floor is None:
         if cs.floor is None:
-            raise ValueError("give pi_floor or a calibration set with floors")
+            raise ValueError("cần pi_floor hoặc một calibration set có floor")
         pi_floor = cs.floor
     floor = np.asarray(pi_floor, dtype=float)
     if np.any(cs.p < floor - 1e-12):
-        raise ValueError("a propensity is below pi_floor; the certificate would be invalid")
+        raise ValueError("có propensity nhỏ hơn pi_floor; chứng nhận sẽ không hợp lệ")
     if np.any(floor <= 0):
-        return NO_AUTOCLOSE  # some closed incidents could never be audited (M3)
+        return NO_AUTOCLOSE  # có incident bị đóng không bao giờ được audit (M3)
     if estimator == "ht":
         u = proxy_ht(cs.y, cs.observed, cs.p)
     elif estimator == "dr":
         if cs.m is None:
-            raise ValueError("the doubly robust estimator needs model probabilities m")
+            raise ValueError("estimator doubly robust cần xác suất mô hình m")
         u = proxy_dr(cs.y, cs.observed, cs.p, cs.m)
     else:
-        raise ValueError(f"unknown estimator {estimator!r}")
+        raise ValueError(f"estimator không hợp lệ {estimator!r}")
     u_lo, u_hi = proxy_range(estimator, floor if floor.ndim else float(floor))
     lo, hi = term_range(u_lo, u_hi, risk, level)
     if weights is not None:
         weights = np.asarray(weights, dtype=float)
         if w_max is None:
-            raise ValueError("w_max must be a constant fixed in advance")
+            raise ValueError("w_max phải là hằng số cố định từ trước")
         weights = np.clip(weights, 0.0, w_max)
         lo, hi = lo * w_max, hi * w_max
     try:
         test = BOUND_TESTS[bound]
     except KeyError as exc:
-        raise ValueError(f"unknown bound {bound!r}") from exc
+        raise ValueError(f"bound không hợp lệ {bound!r}") from exc
     taus = score_grid(cs.s, grid_size) if grid is None else np.asarray(grid, dtype=float)
 
     if procedure == "auto":
         procedure = "fixed_sequence"
     if procedure not in ("fixed_sequence", "bonferroni"):
-        raise ValueError(f"unknown procedure {procedure!r}")
+        raise ValueError(f"procedure không hợp lệ {procedure!r}")
     if min_region is None:
         min_region = 0 if risk == "fnr" else 1000
     if min_region > 0 and taus.size:

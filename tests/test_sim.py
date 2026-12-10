@@ -42,7 +42,7 @@ def test_neyman_allocation_meets_budget_and_floor(rng):
     assert pi.mean() == pytest.approx(0.02, rel=1e-6)
     assert pi.min() >= 0.005 and pi.max() <= 1.0
     order = np.argsort(v)
-    assert np.all(np.diff(pi[order]) >= -1e-12)  # more audits where a miss is likelier
+    assert np.all(np.diff(pi[order]) >= -1e-12)  # audit nhiều hơn ở nơi dễ bỏ sót hơn
     design = AuditDesign.fit_active(v, 0.02, 0.005)
     np.testing.assert_allclose(design.probabilities(v), pi, rtol=1e-6)
 
@@ -72,7 +72,7 @@ def test_calibrator_only_sees_escalated_or_audited_labels(monkeypatch):
     for cs in seen:
         assert np.all(np.isnan(cs.y[~cs.observed]))
         closed = cs.s <= cs.deployed
-        # a closed incident is observed only through an audit drawn with probability p < 1
+        # incident bị đóng chỉ quan sát được qua audit rút với xác suất p < 1
         assert np.all(cs.p[closed] < 1) and np.all(cs.p[~closed] == 1)
         assert np.all(cs.observed[~closed])
 
@@ -152,7 +152,7 @@ def test_gradual_drift_builds_up_over_the_ramp():
 
 
 def test_floors_are_recorded_and_warm_up_evidence_counts():
-    """Warm-up incidents carry the warm-up floor; a window that closes nothing has floor 1."""
+    """Incident của warm-up mang floor của warm-up; window không đóng gì có floor bằng 1."""
     from autoclose.sim.audit import AuditDesign
 
     assert AuditDesign.uniform(0.05).floor() == 0.05

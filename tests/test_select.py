@@ -64,7 +64,7 @@ def test_rcps_controls_the_risk(rng):
 
 
 def test_naive_recalibration_violates_under_selective_labels(rng):
-    """H1 mechanism: missed true incidents vanish from the labeled sample."""
+    """Cơ chế của H1: incident thật bị bỏ sót biến mất khỏi mẫu có label."""
     rate = _violation_rate(rng, lambda cs: naive_threshold(cs, BETA, 100), reps=40, n=8000)
     assert rate > 0.5
 
@@ -80,7 +80,7 @@ def test_conformal_with_full_labels_is_close_to_valid(rng):
         s, y = draw_incidents(rng, 2000)
         cs = CalibrationSet(s=s, y=y, observed=np.ones_like(y, bool), p=np.ones_like(y))
         hits.append(true_fnr(conformal_threshold(cs, BETA)))
-    # marginal guarantee: the expected miss rate is at most beta
+    # bảo đảm biên: tỷ lệ bỏ sót kỳ vọng không quá beta
     assert np.mean(hits) <= BETA + 0.005
 
 
@@ -124,14 +124,14 @@ def test_per_unit_floors_equal_the_constant_floor_when_they_coincide(rng):
 
 
 def test_per_unit_floors_use_full_strength_evidence_and_stay_valid(rng):
-    """Half the units come from a fully observed window (floor 1): more automation, still valid."""
+    """Một nửa số đơn vị đến từ window có label đầy đủ (floor 1): automation cao hơn, vẫn hợp lệ."""
     tau_dep = _deployed_threshold(rng)
     hits, autos_mixed, autos_global = 0, [], []
     reps = 150
     for _ in range(reps):
         s, y = draw_incidents(rng, 6000)
         cs = selective_labels(rng, s, y, tau_dep, Q)
-        full = np.arange(cs.n) < cs.n // 2  # first window: nothing was closed, every label observed
+        full = np.arange(cs.n) < cs.n // 2  # window đầu tiên: không đóng gì, mọi label đều quan sát được
         observed = cs.observed | full
         cs = CalibrationSet(
             s=cs.s,
@@ -140,7 +140,7 @@ def test_per_unit_floors_use_full_strength_evidence_and_stay_valid(rng):
             p=np.where(full, 1.0, cs.p),
             floor=np.where(full, 1.0, Q),
         )
-        tau = rcps_threshold(cs, level=BETA, delta=DELTA)  # uses cs.floor
+        tau = rcps_threshold(cs, level=BETA, delta=DELTA)  # dùng cs.floor
         hits += true_fnr(tau) > BETA if np.isfinite(tau) else 0
         autos_mixed.append(np.mean(s <= tau))
         autos_global.append(np.mean(s <= rcps_threshold(cs, level=BETA, delta=DELTA, pi_floor=Q)))

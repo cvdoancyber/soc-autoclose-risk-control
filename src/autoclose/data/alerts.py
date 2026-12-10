@@ -1,12 +1,12 @@
-"""Shared tools for alert-level data (AIT-ADS, the alert sets of CATS, a SOC lab).
+"""Công cụ dùng chung cho dữ liệu cấp alert (AIT-ADS, các bộ alert của CATS, SOC lab).
 
-Alert files are JSON Lines. Field names differ between tools and datasets, so
-every loader takes a mapping ``{column: "dotted.path"}``. The presets below
-follow the usual Wazuh and Suricata (EVE) alert formats; check them against
-the files you download before trusting the output.
+File alert ở dạng JSON Lines. Tên trường khác nhau giữa các công cụ và bộ dữ
+liệu, nên mọi loader nhận một ánh xạ ``{column: "dotted.path"}``. Các preset
+dưới đây theo định dạng alert thông dụng của Wazuh và Suricata (EVE); hãy đối
+chiếu với các file bạn tải về trước khi tin kết quả.
 
-The decision unit is the alert. ``build_alert_table`` turns labeled alerts
-into the canonical table used by the scorers and the simulator.
+Đơn vị quyết định là alert. ``build_alert_table`` biến các alert đã có label
+thành bảng chuẩn dùng cho scorer và bộ mô phỏng.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ PRESETS = {"wazuh": WAZUH_FIELDS, "suricata": SURICATA_FIELDS}
 
 
 def get_path(record: dict, dotted: str):
-    """Value at ``a.b.c`` in nested dicts, or ``None``."""
+    """Giá trị tại ``a.b.c`` trong dict lồng nhau, hoặc ``None``."""
     cur = record
     for part in dotted.split("."):
         if not isinstance(cur, dict) or part not in cur:
@@ -55,7 +55,7 @@ def _open(path: Path):
 
 
 def load_jsonl(paths: Iterable[str | Path], fields: dict[str, str], source: str | None = None) -> pd.DataFrame:
-    """Read JSON Lines files and extract ``fields``; ``time`` is parsed as UTC."""
+    """Đọc các file JSON Lines và trích ``fields``; ``time`` được parse theo UTC."""
     rows = []
     for path in paths:
         with _open(Path(path)) as fh:
@@ -67,7 +67,7 @@ def load_jsonl(paths: Iterable[str | Path], fields: dict[str, str], source: str 
                 rows.append({col: get_path(rec, dotted) for col, dotted in fields.items()})
     df = pd.DataFrame(rows, columns=list(fields))
     if "time" not in df.columns:
-        raise ValueError("fields must define a 'time' column")
+        raise ValueError("fields phải định nghĩa cột 'time'")
     df["time"] = pd.to_datetime(df["time"], utc=True, format="ISO8601")
     if source is not None:
         df["source"] = source
@@ -80,10 +80,10 @@ def label_by_windows(
     key: str | None = None,
     time_col: str = "time",
 ) -> np.ndarray:
-    """1 for alerts that fall inside an attack window ``[start, end]``.
+    """1 với alert rơi vào một khoảng thời gian tấn công ``[start, end]``.
 
-    ``windows`` has columns ``start`` and ``end`` (and ``key`` when windows are
-    specific to a scenario or host).
+    ``windows`` có các cột ``start`` và ``end`` (và ``key`` khi khoảng thời gian
+    gắn với một kịch bản hoặc một máy cụ thể).
     """
     t = pd.to_datetime(alerts[time_col], utc=True)
     start = pd.to_datetime(windows["start"], utc=True)
@@ -98,13 +98,13 @@ def label_by_windows(
 
 
 def leave_one_tenant_out(t: pd.Series, org: pd.Series, holdout: str, warmup_frac: float = 0.2) -> np.ndarray:
-    """Phases for a leave-one-tenant-out split (see ``build_alert_table``)."""
+    """Phase cho cách chia leave-one-tenant-out (xem ``build_alert_table``)."""
     org = org.astype(str).to_numpy()
     held = org == holdout
     if not held.any():
-        raise ValueError(f"tenant {holdout!r} not found; available: {sorted(set(org))}")
+        raise ValueError(f"không tìm thấy tenant {holdout!r}; các tenant có: {sorted(set(org))}")
     if held.all():
-        raise ValueError("the held-out tenant is the only tenant: nothing left for history")
+        raise ValueError("tenant giữ lại là tenant duy nhất: không còn gì làm lịch sử")
     phase = np.full(org.shape[0], "S1", dtype=object)
     tt = as_seconds(t)[held]
     cut = np.quantile(tt, warmup_frac)
@@ -123,15 +123,15 @@ def build_alert_table(
     holdout_tenant: str | None = None,
     warmup_frac: float = 0.2,
 ) -> pd.DataFrame:
-    """Canonical alert table: time, tenant, phase, label and label-free features.
+    """Bảng alert chuẩn: thời gian, tenant, phase, label và các feature không chứa label.
 
-    Phases follow time order (``fracs``). With ``holdout_tenant`` the split is
-    leave-one-tenant-out instead: every other tenant is history (S1), and the
-    held-out tenant is split in time into warm-up (the first ``warmup_frac``,
-    S2) and evaluation (S3). For AIT-ADS a tenant is an attack scenario.
+    Phase theo thứ tự thời gian (``fracs``). Với ``holdout_tenant``, cách chia thay
+    bằng leave-one-tenant-out: mọi tenant khác là lịch sử (S1), còn tenant giữ lại
+    được chia theo thời gian thành warm-up (phần ``warmup_frac`` đầu, S2) và đánh
+    giá (S3). Với AIT-ADS, một tenant là một kịch bản tấn công.
 
-    Vocabularies are chosen on S1. ``rule_volume_1h`` counts earlier alerts of
-    the same rule in the previous hour (no labels involved).
+    Bộ từ vựng được chọn trên S1. ``rule_volume_1h`` đếm các alert trước đó của
+    cùng rule trong một giờ trước (không dùng label).
     """
     df = alerts.reset_index(drop=True).copy()
     out = pd.DataFrame(

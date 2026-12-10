@@ -1,6 +1,6 @@
-"""Experiment E4: drift over time and the adaptive target (RQ4).
+"""Thực nghiệm E4: drift theo thời gian và adaptive target (RQ4).
 
-Design: configs/experiments/e4.yaml. Extra arguments are passed on, e.g.::
+Thiết kế: configs/experiments/e4.yaml. Các tham số thêm được chuyển tiếp, ví dụ::
 
     python scripts/run_e4.py --profile full --jobs 8
     python scripts/run_e4.py --table data/processed/guide_scored_gbm.parquet

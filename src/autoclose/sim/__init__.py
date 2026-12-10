@@ -1,4 +1,4 @@
-"""Closed-loop simulation of an auto-close policy with audits and label delays."""
+"""Mô phỏng closed loop của một auto-close policy có audit và label delay."""
 
 from .audit import AuditDesign, neyman_allocation
 from .capacity import CapacityTracker

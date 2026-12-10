@@ -1,6 +1,6 @@
-"""Experiment E3: active (Neyman) audits and the doubly robust estimator (RQ3).
+"""Thực nghiệm E3: audit chủ động (Neyman) và estimator doubly robust (RQ3).
 
-Design: configs/experiments/e3.yaml. Extra arguments are passed on, e.g.::
+Thiết kế: configs/experiments/e3.yaml. Các tham số thêm được chuyển tiếp, ví dụ::
 
     python scripts/run_e3.py --profile full --jobs 8
     python scripts/run_e3.py --table data/processed/guide_scored_gbm.parquet

@@ -1,6 +1,6 @@
-"""Ablations around the main configuration (configs/experiments/ablations.yaml).
+"""Ablation quanh cấu hình chính (configs/experiments/ablations.yaml).
 
-Usage: python scripts/run_ablations.py --profile full --jobs 8
+Cách dùng: python scripts/run_ablations.py --profile full --jobs 8
 """
 
 import sys

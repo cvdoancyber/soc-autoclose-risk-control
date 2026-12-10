@@ -1,4 +1,4 @@
-"""Reading and writing tables: Parquet when pyarrow is installed, otherwise gzip CSV."""
+"""Đọc và ghi bảng: Parquet khi có cài pyarrow, nếu không thì CSV nén gzip."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ def has_parquet() -> bool:
 
 
 def save_table(df: pd.DataFrame, path: str | Path) -> Path:
-    """Save ``df``; the suffix is switched to ``.csv.gz`` if Parquet is unavailable."""
+    """Lưu ``df``; đuôi file chuyển thành ``.csv.gz`` nếu không dùng được Parquet."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix == ".parquet" and not has_parquet():

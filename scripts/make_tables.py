@@ -1,6 +1,6 @@
-"""Write report.md (tables and hypothesis tests) for every result in results/.
+"""Ghi report.md (bảng và kiểm định giả thuyết) cho mọi kết quả trong results/.
 
-Usage: python scripts/make_tables.py [--results results] [--config-dir configs]
+Cách dùng: python scripts/make_tables.py [--results results] [--config-dir configs]
 """
 
 import sys

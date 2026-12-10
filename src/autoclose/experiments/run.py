@@ -1,20 +1,19 @@
-"""Run an experiment: expand its grid, simulate every stream, save runs, summary and figures.
+"""Chạy một thực nghiệm: mở rộng grid, mô phỏng mọi stream, lưu runs, bảng tổng hợp và hình.
 
-Examples::
+Ví dụ::
 
     python -m autoclose.experiments.run --exp e1 --profile quick
     python -m autoclose.experiments.run --exp e2 --profile full --jobs 8
     python -m autoclose.experiments.run --exp e1 --table data/processed/guide_scored_gbm.parquet
     python -m autoclose.experiments.run --exp e4 --set settings.beta=0.02 --streams 50
 
-Profiles: ``quick`` (small streams, few replicates: smoke tests), ``full``
-(the full factor grid, 200 streams) and ``main`` (the main configuration
-only, 500 streams).
+Profile: ``quick`` (stream nhỏ, ít lần lặp: kiểm tra chạy được), ``full`` (grid
+yếu tố đầy đủ, 200 stream) và ``main`` (chỉ cấu hình chính, 500 stream).
 
-Outputs go to ``<out>/<exp>/<profile>[-<table name>]/``:
-``runs.parquet`` (``runs.csv.gz`` without pyarrow; one row per stream,
-configuration, method and window), ``summary.csv``, ``config.json``
-(everything needed to rerun) and ``figures/``.
+Kết quả ghi vào ``<out>/<exp>/<profile>[-<tên bảng>]/``: ``runs.parquet``
+(``runs.csv.gz`` nếu không có pyarrow; mỗi dòng là một stream, cấu hình,
+phương pháp và window), ``summary.csv``, ``config.json`` (mọi thứ cần để chạy
+lại) và ``figures/``.
 """
 
 from __future__ import annotations
@@ -41,7 +40,7 @@ from .grid import RunConfig, expand
 _TABLES: dict[str, pd.DataFrame] = {}
 
 RECORDED_SETTINGS = ("beta", "delta", "budget", "pi_min", "pi_min_ratio", "window_hours", "k_windows")
-"""Resolved settings stored with every run, whether or not they are grid factors."""
+"""Các thiết lập đã resolve được lưu cùng mọi lần chạy, dù có là yếu tố của grid hay không."""
 
 
 def _table(path: str) -> pd.DataFrame:
@@ -49,13 +48,13 @@ def _table(path: str) -> pd.DataFrame:
         df = load_table(path)
         for col in ("s", "m", "y", "t", "org", "phase"):
             if col not in df.columns:
-                raise ValueError(f"{path} lacks column {col!r}; score it with autoclose.scorers.train first")
+                raise ValueError(f"{path} thiếu cột {col!r}; hãy chấm điểm bằng autoclose.scorers.train trước")
         _TABLES[path] = df
     return _TABLES[path]
 
 
 def build_stream(data: dict, stream: int, seed: int):
-    """One replicate stream and its exact risk model (synthetic) or ``None`` (real data)."""
+    """Một replicate stream và mô hình rủi ro chính xác của nó (dữ liệu tổng hợp) hoặc ``None`` (dữ liệu thật)."""
     if data.get("source", "synthetic") == "synthetic":
         return generate_synthetic(SyntheticConfig.from_dict(data.get("synthetic")), seed + stream)
     rng = np.random.default_rng([seed, stream])
@@ -64,7 +63,7 @@ def build_stream(data: dict, stream: int, seed: int):
         held = df["heldout"].astype(bool)
         if data.get("heldout", "exclude") == "exclude":
             df = df[~held]
-        else:  # held-out tenants join as new tenants at the start of S3
+        else:  # tenant giữ lại gia nhập như tenant mới từ đầu S3
             df = df[~held | (df["phase"] == "S3")]
     s3_source = df[df["phase"] == "S3"]
     if data.get("bootstrap", True):
@@ -75,11 +74,11 @@ def build_stream(data: dict, stream: int, seed: int):
 
 
 def extend_stream(df: pd.DataFrame, s3_source: pd.DataFrame, copies: int, rng: np.random.Generator) -> pd.DataFrame:
-    """Lengthen the evaluation phase with ``copies - 1`` tenant-bootstrap replicates of S3.
+    """Kéo dài giai đoạn đánh giá bằng ``copies - 1`` bản tenant bootstrap của S3.
 
-    Replicate ``j`` is shifted by ``j`` times the S3 duration, so the stream
-    keeps its history and warm-up and gains evaluation windows (needed for
-    long label delays, experiment E6).
+    Bản thứ ``j`` được dịch đi ``j`` lần độ dài của S3, nên stream giữ nguyên lịch
+    sử và warm-up và có thêm window đánh giá (cần cho label delay dài, thực nghiệm
+    E6).
     """
     if copies <= 1 or s3_source.empty:
         return df
@@ -92,7 +91,7 @@ def extend_stream(df: pd.DataFrame, s3_source: pd.DataFrame, copies: int, rng: n
 
 
 def drift_time(data: dict, df: pd.DataFrame) -> float | None:
-    """Time of the change point of a drift scenario, or ``None`` without drift."""
+    """Thời điểm thay đổi của một kịch bản drift, hoặc ``None`` nếu không có drift."""
     if data.get("source", "synthetic") == "synthetic":
         cfg = SyntheticConfig.from_dict(data.get("synthetic"))
         return cfg.drift_at * cfg.hours if cfg.drift else None
@@ -115,7 +114,7 @@ def _run_stream(stream: int, data: dict, configs: list[RunConfig], seed: int) ->
         res.insert(0, "config_id", cfg.config_id)
         for key in RECORDED_SETTINGS:
             res[key] = getattr(settings, key)
-        if change is not None:  # the window contains or follows the change point
+        if change is not None:  # window chứa hoặc nằm sau điểm thay đổi
             res["after_drift"] = (res["t_start"] + settings.window_hours) > change
         for key, value in cfg.factors.items():
             res[key] = value
@@ -124,7 +123,7 @@ def _run_stream(stream: int, data: dict, configs: list[RunConfig], seed: int) ->
 
 
 def run_configs(configs: list[RunConfig], n_streams: int, seed: int, jobs: int = 1) -> pd.DataFrame:
-    """Simulate every configuration on ``n_streams`` paired streams."""
+    """Mô phỏng mọi cấu hình trên ``n_streams`` stream ghép cặp."""
     groups: dict[str, list[RunConfig]] = {}
     for cfg in configs:
         groups.setdefault(cfg.data_signature(), []).append(cfg)
@@ -137,7 +136,7 @@ def run_configs(configs: list[RunConfig], n_streams: int, seed: int, jobs: int =
 
 
 def environment() -> dict:
-    """Versions and code revision stored with every result (reproducibility)."""
+    """Phiên bản thư viện và revision của mã, lưu cùng mọi kết quả (để tái lập)."""
     import platform
     import subprocess
     from importlib.metadata import PackageNotFoundError, version
@@ -170,16 +169,16 @@ def load_experiment(name: str, config_dir: str | Path) -> tuple[dict, dict]:
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Run one experiment (E1-E7).")
-    ap.add_argument("--exp", required=True, help="e1 ... e7")
+    ap = argparse.ArgumentParser(description="Chạy một thực nghiệm (E1-E7).")
+    ap.add_argument("--exp", required=True, help="e1 ... e7, ablations")
     ap.add_argument("--profile", choices=("quick", "full", "main"), default="quick")
     ap.add_argument("--config-dir", default="configs")
-    ap.add_argument("--table", default=None, help="scored table (real data); default: synthetic streams")
+    ap.add_argument("--table", default=None, help="bảng đã chấm điểm (dữ liệu thật); mặc định: stream tổng hợp")
     ap.add_argument("--streams", type=int, default=None)
     ap.add_argument("--jobs", type=int, default=1)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--out", default="results")
-    ap.add_argument("--set", action="append", default=[], help="override, e.g. settings.beta=0.02")
+    ap.add_argument("--set", action="append", default=[], help="ghi đè, ví dụ settings.beta=0.02")
     ap.add_argument("--no-figures", action="store_true")
     a = ap.parse_args(argv)
 
@@ -212,7 +211,7 @@ def main(argv: list[str] | None = None) -> None:
     started = time.time()
     runs = run_configs(configs, n_streams, seed, a.jobs)
     if runs.empty:
-        raise SystemExit("no results: check the data and the grid")
+        raise SystemExit("không có kết quả: kiểm tra lại dữ liệu và grid")
     factor_cols = sorted({k for c in configs for k in c.factors})
     delta = float(base.get("settings", {}).get("delta", 0.10))
     summary = summarize(runs, ["config_id", "method", *factor_cols], delta=delta, seed=seed)
@@ -242,7 +241,7 @@ def main(argv: list[str] | None = None) -> None:
         cols.append("worst_group_viol_in_rate")
     with pd.option_context("display.width", 200, "display.max_columns", 30):
         print(summary[[c for c in cols if c in summary.columns]].round(3).to_string(index=False))
-    print(f"\nsaved to {out_dir} in {resolved['elapsed_seconds']} s")
+    print(f"\nđã lưu vào {out_dir} sau {resolved['elapsed_seconds']} giây")
 
 
 def _figures(runs: pd.DataFrame, summary: pd.DataFrame, exp: dict, out_dir: Path, delta: float, base: dict) -> None:
@@ -255,7 +254,7 @@ def _figures(runs: pd.DataFrame, summary: pd.DataFrame, exp: dict, out_dir: Path
     if spec:
         beta = float(base.get("settings", {}).get("beta", 0.05))
         by = spec.get("by") if isinstance(spec, dict) else None
-        if by and by not in runs.columns:  # e.g. a synthetic factor on table data
+        if by and by not in runs.columns:  # ví dụ một yếu tố của dữ liệu tổng hợp khi chạy trên dữ liệu bảng
             by = next((c for c in runs.columns if c.startswith("data.") and "drift" in c), None)
         if by:
             for level, part in runs.groupby(runs[by].astype(str)):

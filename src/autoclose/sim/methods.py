@@ -1,4 +1,4 @@
-"""Named methods: a calibrator plus an audit design (baselines B0-B3, proposals P1-P4)."""
+"""Các phương pháp có tên: một calibrator cộng một audit design (baseline B0-B3, đề xuất P1-P4)."""
 
 from __future__ import annotations
 
@@ -7,19 +7,19 @@ from dataclasses import dataclass, fields, replace
 
 @dataclass(frozen=True)
 class MethodSpec:
-    """How thresholds are recalibrated and how closed incidents are audited.
+    """Cách recalibrate threshold và cách audit các incident bị đóng.
 
     calibrator
         ``fixed`` (B0), ``naive`` (B1), ``conformal`` (B2), ``audit_only`` (B3),
-        ``rcps`` (P1-P4) or ``oracle``.
+        ``rcps`` (P1-P4) hoặc ``oracle``.
     estimator, bound, risk
-        Options of the ``rcps`` calibrator.
+        Tùy chọn của calibrator ``rcps``.
     audit
-        ``uniform`` (rate = audit budget) or ``active`` (Neyman allocation).
+        ``uniform`` (rate = audit budget) hoặc ``active`` (Neyman allocation).
     aci_gamma
-        Step of adaptive conformal inference on the target (P3); ``None`` = off.
+        Bước của adaptive conformal inference trên target (P3); ``None`` = tắt.
     mondrian, n_groups, n_min, weighting, w_max
-        Tenant-group calibration (P4).
+        Calibration theo nhóm tenant (P4).
     """
 
     name: str
@@ -41,22 +41,22 @@ class MethodSpec:
         known = {f.name for f in fields(self)}
         unknown = set(overrides) - known
         if unknown:
-            raise ValueError(f"unknown method options {sorted(unknown)}")
+            raise ValueError(f"tùy chọn phương pháp không hợp lệ {sorted(unknown)}")
         return replace(self, **overrides)
 
 
 METHODS: dict[str, MethodSpec] = {
-    "b0": MethodSpec("b0", "fixed", label="B0: fixed threshold set on history"),
-    "b1": MethodSpec("b1", "naive", label="B1: naive recalibration on observed labels"),
-    "b2": MethodSpec("b2", "conformal", label="B2: dual-threshold conformal on observed labels"),
-    "b3": MethodSpec("b3", "audit_only", risk="for", label="B3: audit-only FOR certificate, constant rate"),
-    "p1": MethodSpec("p1", "rcps", label="P1: IPW + betting + fixed sequence, uniform audit"),
-    "p1_for": MethodSpec("p1_for", "rcps", risk="for", label="P1 run on the FOR (comparison with B3)"),
-    "p2": MethodSpec("p2", "rcps", audit="active", label="P2: P1 with active audit"),
+    "b0": MethodSpec("b0", "fixed", label="B0: threshold cố định đặt trên lịch sử"),
+    "b1": MethodSpec("b1", "naive", label="B1: recalibration ngây thơ trên label quan sát được"),
+    "b2": MethodSpec("b2", "conformal", label="B2: conformal hai threshold trên label quan sát được"),
+    "b3": MethodSpec("b3", "audit_only", risk="for", label="B3: chứng nhận FOR chỉ từ audit, audit rate hằng"),
+    "p1": MethodSpec("p1", "rcps", label="P1: IPW + betting + fixed sequence, audit đồng đều"),
+    "p1_for": MethodSpec("p1_for", "rcps", risk="for", label="P1 chạy trên FOR (để so với B3)"),
+    "p2": MethodSpec("p2", "rcps", audit="active", label="P2: P1 với audit chủ động"),
     "p2_dr": MethodSpec("p2_dr", "rcps", estimator="dr", audit="active", label="P2-DR: doubly robust"),
-    "p3": MethodSpec("p3", "rcps", aci_gamma=0.5, label="P3: sliding window + ACI on the target"),
-    "p4": MethodSpec("p4", "rcps", mondrian=True, label="P4: Mondrian by tenant group"),
-    "oracle": MethodSpec("oracle", "oracle", label="Oracle: hidden labels of the deployment window"),
+    "p3": MethodSpec("p3", "rcps", aci_gamma=0.5, label="P3: sliding window + ACI trên target"),
+    "p4": MethodSpec("p4", "rcps", mondrian=True, label="P4: Mondrian theo nhóm tenant"),
+    "oracle": MethodSpec("oracle", "oracle", label="Oracle: label ẩn của window triển khai"),
 }
 
 
@@ -64,5 +64,5 @@ def get_method(name: str, **overrides) -> MethodSpec:
     try:
         spec = METHODS[name]
     except KeyError as exc:
-        raise ValueError(f"unknown method {name!r}; choose from {sorted(METHODS)}") from exc
+        raise ValueError(f"phương pháp không hợp lệ {name!r}; chọn trong {sorted(METHODS)}") from exc
     return spec.with_overrides(**overrides) if overrides else spec

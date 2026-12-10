@@ -1,16 +1,15 @@
 name: e2
-description: validity and efficiency of the certified threshold (RQ2)
+description: tính hợp lệ và hiệu quả của threshold có chứng nhận (RQ2)
 hypothesis: >
-  H2a. Inverse-probability weighting, a one-sided bound and fixed-sequence
-  testing keep the violation frequency at or below delta in every
-  configuration that satisfies A1-A4. H2b. At beta = 0.05 and a 2% audit
-  budget the certified threshold auto-closes at least 50% of what the oracle
-  closes. The betting bound is expected to give the most automation, then
-  empirical Bernstein, then Hoeffding. B3 (audit samples only, FOR
-  certificate) and P1 with the FOR linearisation are run so that P1 can be
-  compared with B3 on the risk B3 controls.
-# With uniform audits the propensity floor is the audit rate itself, so
-# pi_min only matters for the active designs of E3.
+  H2a. Inverse-probability weighting, một upper confidence bound một phía và
+  fixed-sequence testing giữ tần suất vi phạm không vượt delta ở mọi cấu hình
+  thỏa A1-A4. H2b. Ở beta = 0.05 và audit budget 2%, threshold có chứng nhận
+  auto-close được ít nhất 50% so với oracle. Kỳ vọng betting bound cho
+  automation cao nhất, rồi đến empirical Bernstein, rồi Hoeffding. B3 (chỉ dùng
+  mẫu audit, chứng nhận FOR) và P1 với ràng buộc FOR được chạy để so P1 với B3
+  trên chính loại rủi ro mà B3 kiểm soát.
+# Với audit đồng đều, propensity floor chính là audit rate, nên pi_min chỉ có
+# ý nghĩa với các design chủ động của E3.
 
 methods: [b3, p1, p1_for]
 
@@ -19,17 +18,17 @@ criteria:
     type: simultaneous_validity
     methods: [p1, p1_for, b3]
     rule: >
-      Rejected if the lower Clopper-Pearson bound of the violation frequency,
-      at 95% simultaneous confidence over all configurations (Bonferroni),
-      exceeds delta in any configuration.
+      Bác bỏ nếu cận dưới Clopper-Pearson của tần suất vi phạm, ở độ tin cậy
+      đồng thời 95% cho mọi cấu hình (Bonferroni), vượt delta ở bất kỳ cấu
+      hình nào.
   - id: H2b
     type: automation_at_least
     method: p1
     where: {settings.beta: 0.05, settings.budget: 0.02, method.bound: betting}
     min_ratio: 0.5
     rule: >
-      Rejected if the median over streams of the auto-closed share relative
-      to the oracle is below 50%; then reported as a negative efficiency result.
+      Bác bỏ nếu trung vị theo stream của tỷ lệ auto-close so với oracle dưới
+      50%; khi đó báo cáo như một kết quả âm về hiệu quả.
 
 grid:
   quick:

@@ -15,7 +15,7 @@ GRADES = ["TruePositive", "BenignPositive", "FalsePositive"]
 
 
 def guide_like(rng: np.random.Generator, n_incidents: int = 400) -> pd.DataFrame:
-    """A small evidence table with GUIDE's columns and realistic structure."""
+    """Bảng bằng chứng nhỏ có các cột của GUIDE và cấu trúc thực tế."""
     rows = []
     start = pd.Timestamp("2024-06-01T00:00:00Z")
     for k in range(n_incidents):
@@ -95,8 +95,8 @@ def test_out_of_fold_rates_never_use_a_units_own_label(rng):
     flipped = labels.copy()
     flipped[7] = 1 - flipped[7]
     after = out_of_fold_rate(keys, flipped, train, fold, 0.5)
-    assert after[7] == base[7]  # own label ignored
-    assert np.any(after[200:] != base[200:])  # but it informs later units
+    assert after[7] == base[7]  # bỏ qua label của chính nó
+    assert np.any(after[200:] != base[200:])  # nhưng nó cung cấp thông tin cho các đơn vị sau
 
 
 def test_trailing_count_counts_only_earlier_units():
@@ -122,9 +122,9 @@ def test_scorers_produce_calibrated_probabilities(guide_csv, kind):
     scored, report = score_table(inc, scorer)
     assert scored["s"].between(0, 1).all() and scored["m"].between(0, 1).all()
     order = np.argsort(scored["s"].to_numpy())
-    assert np.all(np.diff(scored["m"].to_numpy()[order]) >= -1e-12)  # isotonic in s
+    assert np.all(np.diff(scored["m"].to_numpy()[order]) >= -1e-12)  # isotonic theo s
     assert report["auroc_s2"] > 0.6
-    # the degraded scorer (most important features corrupted) is worse but still a probability
+    # scorer suy giảm (các feature quan trọng nhất bị làm hỏng) kém hơn nhưng vẫn là xác suất
     assert {"s_degraded", "m_degraded"} <= set(scored.columns)
     assert scored["m_degraded"].between(0, 1).all()
     if kind != "rule":
@@ -141,7 +141,7 @@ def test_leave_one_tenant_out_phases():
     assert set(phase[org == "a"]) == {"S1"}
     held = phase[(org == "b").to_numpy()]
     assert held[0] == "S2" and set(held[1:]) == {"S3"}
-    with pytest.raises(ValueError, match="not found"):
+    with pytest.raises(ValueError, match="không tìm thấy"):
         leave_one_tenant_out(t, org, "c")
 
 

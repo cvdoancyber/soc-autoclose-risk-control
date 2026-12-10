@@ -1,19 +1,18 @@
 name: e7
-description: generality on alert-level data (AIT-ADS, public alert sets, SOC lab)
+description: tính tổng quát trên dữ liệu cấp alert (AIT-ADS, bộ alert công khai, SOC lab)
 hypothesis: >
-  The conclusions of E1-E3 keep their direction on alert-level data, where
-  true alerts are rare and scores are less informative: B1 and B2 violate,
-  P1 and P2 stay valid.
-# Without --table this runs on a synthetic low-prevalence stream that mimics
-# alert data. With --table it runs on a prepared alert table:
-#   python -m autoclose.data.prepare_alerts aitads ... --holdout-scenario <name>
+  Kết luận của E1-E3 giữ nguyên chiều trên dữ liệu cấp alert, nơi alert thật
+  hiếm và score kém thông tin hơn: B1 và B2 vi phạm, P1 và P2 vẫn hợp lệ.
+# Không có --table thì chạy trên một stream tổng hợp tỷ lệ dương thấp mô phỏng
+# dữ liệu alert. Có --table thì chạy trên một bảng alert đã chuẩn bị:
+#   python -m autoclose.data.prepare_alerts aitads ... --holdout-scenario <tên>
 #   python -m autoclose.scorers.train --table ... --scorer gbm --out ...
-# Alert sets cover a few days: use shorter windows (--set settings.window_hours=6).
+# Các bộ alert chỉ kéo dài vài ngày: dùng window ngắn hơn (--set settings.window_hours=6).
 
 methods: [b1, b2, b3, p1, p2]
 
-# Few true alerts per window: a certificate needs a larger audit budget and a
-# longer calibration memory than on incident-level data.
+# Mỗi window có ít alert thật: chứng nhận cần audit budget lớn hơn và bộ nhớ
+# calibration dài hơn so với dữ liệu cấp incident.
 settings:
   budget: 0.05
   k_windows: 7
@@ -26,14 +25,14 @@ data:
     neg_score: [1.2, 6.0]
 
 criteria:
-  - id: H1 (alerts)
+  - id: H1 (alert)
     type: baselines_violate
     methods: [b1, b2]
-    rule: Same rule as H1 in E1.
-  - id: H2a (alerts)
+    rule: Cùng quy tắc với H1 trong E1.
+  - id: H2a (alert)
     type: simultaneous_validity
     methods: [p1, p2]
-    rule: Same rule as H2a in E2.
+    rule: Cùng quy tắc với H2a trong E2.
 
 grid:
   quick:

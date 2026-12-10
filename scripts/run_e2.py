@@ -1,6 +1,6 @@
-"""Experiment E2: validity and efficiency of the certified threshold (RQ2).
+"""Thực nghiệm E2: tính hợp lệ và hiệu quả của threshold có chứng nhận (RQ2).
 
-Design: configs/experiments/e2.yaml. Extra arguments are passed on, e.g.::
+Thiết kế: configs/experiments/e2.yaml. Các tham số thêm được chuyển tiếp, ví dụ::
 
     python scripts/run_e2.py --profile full --jobs 8
     python scripts/run_e2.py --table data/processed/guide_scored_gbm.parquet

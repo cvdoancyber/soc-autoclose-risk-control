@@ -1,4 +1,4 @@
-"""The data a calibrator is allowed to see."""
+"""Dữ liệu mà calibrator được phép thấy."""
 
 from __future__ import annotations
 
@@ -9,38 +9,38 @@ import numpy as np
 
 @dataclass
 class CalibrationSet:
-    """Incidents available for calibration at one point in time.
+    """Các incident dùng được cho calibration tại một thời điểm.
 
     Parameters
     ----------
     s
-        Scores of the incidents (higher means more suspicious).
+        Score của các incident (càng cao càng đáng ngờ).
     y
-        Labels (1 = true incident). Must be ``NaN`` for every incident whose
-        outcome is not observed at calibration time: closed and not audited,
-        or not yet matured. The constructor enforces this, so a calibrator
-        cannot read a hidden label by accident.
+        Label (1 = incident thật). Phải là ``NaN`` với mọi incident chưa quan sát
+        được kết quả tại thời điểm calibration: bị đóng và không được audit, hoặc
+        chưa matured. Constructor bắt buộc điều này, nên calibrator không thể vô
+        tình đọc một label ẩn.
     observed
-        ``O_i``: the label is observed and matured.
+        ``O_i``: label đã quan sát được và đã matured.
     p
-        ``p_i = P(O_i = 1 | X_i, past)``, known by design: 1 for escalated
-        incidents, the audit probability for closed incidents. It may be 0
-        for closed incidents when no audits are planned; their risk is then
-        not identifiable and certified calibrators refuse to auto-close.
+        ``p_i = P(O_i = 1 | X_i, past)``, biết trước theo thiết kế: 1 với incident
+        được escalate, xác suất audit với incident bị đóng. Có thể bằng 0 với
+        incident bị đóng khi không có kế hoạch audit; khi đó rủi ro của chúng
+        không định danh được và các calibrator có chứng nhận từ chối auto-close.
     m
-        Calibrated model probability ``m(X_i)``, fixed before the window.
+        Xác suất mô hình đã calibrate ``m(X_i)``, cố định trước window.
     group
-        Optional tenant group of each incident (for Mondrian calibration).
+        Nhóm tenant của từng incident, tùy chọn (cho Mondrian calibration).
     features
-        Optional covariates used to estimate density ratios between tenants.
+        Covariate tùy chọn, dùng để ước lượng density ratio giữa các tenant.
     deployed
-        Optional threshold that was in force when each incident was decided
-        (used by the audit-only baseline).
+        Threshold có hiệu lực khi từng incident được quyết định, tùy chọn (dùng
+        cho baseline chỉ dựa trên audit).
     floor
-        Optional lower bound on ``p_i`` fixed by the audit design *before* the
-        incident arrived: the audit rate of a uniform design, ``pi_min`` of an
-        active design, 1 when the deployed threshold closed nothing. It sets
-        the range of each incident's term in the certificate.
+        Cận dưới tùy chọn của ``p_i`` do audit design cố định *trước khi* incident
+        đến: audit rate của design đồng đều, ``pi_min`` của design chủ động, 1 khi
+        threshold được triển khai không đóng gì. Nó xác định miền giá trị của số
+        hạng của mỗi incident trong chứng nhận.
     """
 
     s: np.ndarray
@@ -61,51 +61,51 @@ class CalibrationSet:
         self.p = np.asarray(self.p, dtype=float)
         for name in ("y", "observed", "p"):
             if getattr(self, name).shape[0] != n:
-                raise ValueError(f"{name} has length {getattr(self, name).shape[0]}, expected {n}")
+                raise ValueError(f"{name} có độ dài {getattr(self, name).shape[0]}, cần {n}")
         if self.m is not None:
             self.m = np.asarray(self.m, dtype=float)
             if self.m.shape[0] != n:
-                raise ValueError("m has the wrong length")
+                raise ValueError("m có độ dài sai")
             if np.any((self.m < 0) | (self.m > 1)):
-                raise ValueError("m must lie in [0, 1]")
+                raise ValueError("m phải nằm trong [0, 1]")
         if self.group is not None:
             self.group = np.asarray(self.group)
             if self.group.shape[0] != n:
-                raise ValueError("group has the wrong length")
+                raise ValueError("group có độ dài sai")
         if self.features is not None:
             self.features = np.asarray(self.features, dtype=float)
             if self.features.ndim == 1:
                 self.features = self.features[:, None]
             if self.features.shape[0] != n:
-                raise ValueError("features has the wrong number of rows")
+                raise ValueError("features có số dòng sai")
         if self.deployed is not None:
             self.deployed = np.asarray(self.deployed, dtype=float)
             if self.deployed.shape[0] != n:
-                raise ValueError("deployed has the wrong length")
+                raise ValueError("deployed có độ dài sai")
         if self.floor is not None:
             self.floor = np.asarray(self.floor, dtype=float)
             if self.floor.shape[0] != n:
-                raise ValueError("floor has the wrong length")
+                raise ValueError("floor có độ dài sai")
             if np.any((self.floor < 0) | (self.floor > 1)) or np.any(self.p < self.floor - 1e-12):
-                raise ValueError("floor must lie in [0, 1] and below every propensity")
+                raise ValueError("floor phải nằm trong [0, 1] và không lớn hơn propensity nào")
         if np.any(~self.observed & ~np.isnan(self.y)):
-            raise ValueError("the label of an unobserved incident is visible to the calibrator")
+            raise ValueError("calibrator nhìn thấy label của một incident chưa được quan sát")
         if np.any(self.observed & np.isnan(self.y)):
-            raise ValueError("an observed incident has no label")
+            raise ValueError("một incident đã quan sát lại không có label")
         yo = self.y[self.observed]
         if np.any((yo != 0) & (yo != 1)):
-            raise ValueError("labels must be 0 or 1")
+            raise ValueError("label phải là 0 hoặc 1")
         if np.any((self.p < 0) | (self.p > 1)):
-            raise ValueError("propensities must lie in [0, 1]")
+            raise ValueError("propensities phải nằm trong [0, 1]")
         if np.any(self.observed & (self.p <= 0)):
-            raise ValueError("an observed incident has propensity 0")
+            raise ValueError("một incident đã quan sát có propensity 0")
 
     @property
     def n(self) -> int:
         return int(self.s.shape[0])
 
     def labeled_positives(self) -> int:
-        """Number of observed true incidents."""
+        """Số incident thật đã quan sát được."""
         return int(np.sum(self.observed & (self.y == 1)))
 
     def subset(self, mask: np.ndarray) -> CalibrationSet:
@@ -123,7 +123,7 @@ class CalibrationSet:
         )
 
     def covariates(self) -> np.ndarray:
-        """Covariates for density-ratio estimation: ``features`` or ``[s, m]``."""
+        """Covariate cho ước lượng density ratio: ``features`` hoặc ``[s, m]``."""
         if self.features is not None:
             return self.features
         cols = [self.s]

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Download GUIDE (Microsoft Security Incident Prediction) from Kaggle.
+# Tải GUIDE (Microsoft Security Incident Prediction) từ Kaggle.
 #
-# Needs the Kaggle command-line tool (pip install kaggle) and an API token in
-# ~/.kaggle/kaggle.json (Kaggle > Settings > API > Create New Token).
-# The data are published by Microsoft on Kaggle under their own licence (see the
-# dataset page); they are not redistributed in this repository.
+# Cần Kaggle CLI (pip install kaggle) và API token trong ~/.kaggle/kaggle.json
+# (Kaggle > Settings > API > Create New Token).
+# Dữ liệu do Microsoft công bố trên Kaggle theo giấy phép riêng (xem trang của
+# bộ dữ liệu); repo này không phát hành lại dữ liệu.
 #
-# Usage: scripts/download_guide.sh [output directory, default data/raw/guide]
+# Cách dùng: scripts/download_guide.sh [thư mục đích, mặc định data/raw/guide]
 set -euo pipefail
 
 OUT="${1:-data/raw/guide}"

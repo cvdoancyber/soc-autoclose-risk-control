@@ -1,4 +1,4 @@
-"""Label delays and label maturity."""
+"""Label delay và label maturity."""
 
 from __future__ import annotations
 
@@ -10,14 +10,14 @@ from scipy import stats
 
 @dataclass
 class DelayModel:
-    """Lognormal time (hours) until an analyst verdict is recorded.
+    """Thời gian (giờ, phân phối lognormal) đến khi verdict của analyst được ghi nhận.
 
-    Escalated incidents and audited incidents have separate medians. Delays
-    are truncated at ``L_max``, the ``maturity_quantile`` quantile of the
-    slower of the two distributions; this models a resolution deadline and
-    guarantees that "decided at least ``L_max`` ago" implies "label available
-    if observed" (assumption A4). Only matured incidents enter calibration,
-    so delays that depend on the label cannot bias the estimates.
+    Incident được escalate và incident được audit có trung vị riêng. Delay bị cắt
+    tại ``L_max``, phân vị ``maturity_quantile`` của phân phối chậm hơn trong hai
+    phân phối; điều này mô hình hóa một hạn chót xử lý và bảo đảm rằng "đã quyết
+    định cách đây ít nhất ``L_max``" kéo theo "label đã có nếu quan sát được" (giả
+    định A4). Chỉ incident đã matured mới vào calibration, nên delay phụ thuộc
+    label không thể làm chệch các ước lượng.
     """
 
     escalated_median_h: float = 2.0
@@ -36,7 +36,7 @@ class DelayModel:
         )
 
     def sample(self, normals: np.ndarray, audited: np.ndarray) -> np.ndarray:
-        """Delays from pre-drawn standard normals (common random numbers across methods)."""
+        """Delay từ các biến chuẩn rút sẵn (common random numbers dùng chung giữa các phương pháp)."""
         normals = np.asarray(normals, dtype=float)
         audited = np.asarray(audited, dtype=bool)
         med = np.where(audited, self.audited_median_h, self.escalated_median_h)

@@ -1,16 +1,15 @@
-"""Controlled drift on a scored table (experiment E4 on real data).
+"""Drift có kiểm soát trên một bảng đã chấm điểm (thực nghiệm E4 trên dữ liệu thật).
 
-* ``prevalence``: after the change point, negatives are subsampled so that the
-  share of true incidents doubles (capped at 0.95);
-* ``scorer``: after the change point, a share ``q`` of units gets the output
-  of the frozen model with its most important features corrupted
-  (``s_degraded``, ``m_degraded``, written by ``autoclose.scorers.train``);
-  tables without these columns fall back to replacing scores by uniform
-  noise while ``m`` stays as fitted;
-* the "new detector" scenario needs re-preparing GUIDE with
-  ``--holdout-detector-frac`` so that the scorer never saw those detectors.
+* ``prevalence``: sau điểm thay đổi, các mẫu âm được lấy bớt để tỷ lệ incident
+  thật tăng gấp đôi (tối đa 0.95);
+* ``scorer``: sau điểm thay đổi, một tỷ lệ ``q`` đơn vị nhận đầu ra của mô hình
+  đã đóng băng khi các feature quan trọng nhất bị làm hỏng (``s_degraded``,
+  ``m_degraded``, do ``autoclose.scorers.train`` ghi); bảng không có các cột này
+  thì thay score bằng nhiễu đều trong khi ``m`` giữ nguyên như khi fit;
+* kịch bản "detector mới" cần chuẩn bị lại GUIDE với ``--holdout-detector-frac``
+  để scorer không bao giờ thấy các detector đó.
 
-The change point is a quantile of the S3 time range.
+Điểm thay đổi là một phân vị của khoảng thời gian S3.
 """
 
 from __future__ import annotations
@@ -49,7 +48,7 @@ def score_noise(df: pd.DataFrame, at: float, q: float, rng: np.random.Generator)
 
 
 def apply_drift(df: pd.DataFrame, spec: dict | None, rng: np.random.Generator) -> pd.DataFrame:
-    """Apply ``{"type": "prevalence"|"scorer", "at": 0.3, "factor": 2.0, "q": 1.0}``."""
+    """Áp dụng ``{"type": "prevalence"|"scorer", "at": 0.3, "factor": 2.0, "q": 1.0}``."""
     if not spec or not spec.get("type"):
         return df
     kind = spec["type"]
@@ -58,4 +57,4 @@ def apply_drift(df: pd.DataFrame, spec: dict | None, rng: np.random.Generator) -
         return prevalence_shift(df, at, float(spec.get("factor", 2.0)), rng)
     if kind == "scorer":
         return score_noise(df, at, float(spec.get("q", 1.0)), rng)
-    raise ValueError(f"unknown drift type {kind!r} for table data")
+    raise ValueError(f"loại drift không hợp lệ cho dữ liệu dạng bảng: {kind!r}")

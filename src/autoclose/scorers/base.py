@@ -1,16 +1,16 @@
-"""Fit a scorer on S1, calibrate its probability, score every unit.
+"""Fit một scorer trên S1, calibrate xác suất của nó, chấm điểm mọi đơn vị.
 
-The score ``s`` decides auto-closing; the calibrated probability ``m`` drives
-active audits and the doubly robust estimator. Both are fitted on S1 only
-(held-out tenants excluded) and frozen for the closed loop:
+Score ``s`` quyết định auto-close; xác suất đã calibrate ``m`` điều khiển audit
+chủ động và estimator doubly robust. Cả hai chỉ fit trên S1 (không gồm tenant
+giữ lại) và được đóng băng cho closed loop:
 
-* the first 80% of S1 in time trains the model;
-* the last 20% fits an isotonic (or Platt) map from ``s`` to ``m``.
+* 80% đầu của S1 theo thời gian dùng để huấn luyện mô hình;
+* 20% cuối dùng để fit một ánh xạ isotonic (hoặc Platt) từ ``s`` sang ``m``.
 
-``score_table`` also stores ``s_degraded`` and ``m_degraded``: the output of
-the same frozen model when its most important features are corrupted
-(permuted across units). The degraded-scorer drift of experiment E4 swaps
-them in after the change point.
+``score_table`` còn lưu ``s_degraded`` và ``m_degraded``: đầu ra của cùng mô hình
+đã đóng băng khi các feature quan trọng nhất của nó bị làm hỏng (hoán vị giữa
+các đơn vị). Drift của scorer suy giảm trong thực nghiệm E4 thay chúng vào sau
+điểm thay đổi.
 """
 
 from __future__ import annotations
@@ -82,15 +82,15 @@ def fit_scorer(
     rule_column: str = "det_rate_max",
     train_frac: float = 0.8,
 ) -> FittedScorer:
-    """Fit on S1 units that are not held out; see the module docstring."""
+    """Fit trên các đơn vị của S1 không bị giữ lại; xem docstring của module."""
     if kind not in SCORERS:
-        raise ValueError(f"unknown scorer {kind!r}")
+        raise ValueError(f"scorer không hợp lệ {kind!r}")
     s1 = df[(df["phase"] == "S1") & ~df.get("heldout", pd.Series(False, index=df.index)).astype(bool)]
     s1 = s1.sort_values("t", kind="mergesort")
     cut = int(train_frac * len(s1))
     fit_part, cal_part = s1.iloc[:cut], s1.iloc[cut:]
     if fit_part["y"].nunique() < 2 or cal_part["y"].nunique() < 2:
-        raise ValueError("S1 needs both classes in its training and calibration parts")
+        raise ValueError("S1 cần có cả hai lớp trong phần huấn luyện và phần calibration")
     model = None
     if kind == "logistic":
         model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
@@ -105,13 +105,13 @@ def fit_scorer(
     elif calibration == "platt":
         cal = LogisticRegression().fit(_logit(s_cal)[:, None], cal_part["y"])
     else:
-        raise ValueError("calibration must be 'isotonic' or 'platt'")
+        raise ValueError("calibration phải là 'isotonic' hoặc 'platt'")
     fitted.calibrator = cal
     return fitted
 
 
 def feature_importance(df: pd.DataFrame, scorer: FittedScorer, n_max: int = 20000, seed: int = 0) -> pd.Series:
-    """Permutation importance (drop in AUROC) on the calibration part of S1."""
+    """Permutation importance (mức giảm AUROC) trên phần calibration của S1."""
     if scorer.kind == "rule":
         return pd.Series({scorer.rule_column: 1.0})
     s1 = df[(df["phase"] == "S1") & ~df.get("heldout", pd.Series(False, index=df.index)).astype(bool)]
@@ -134,7 +134,7 @@ def feature_importance(df: pd.DataFrame, scorer: FittedScorer, n_max: int = 2000
 def degraded_scores(
     df: pd.DataFrame, scorer: FittedScorer, top_k: int = 3, seed: int = 0
 ) -> tuple[np.ndarray, np.ndarray, list[str]]:
-    """Scores and probabilities of the frozen model with its ``top_k`` most important features permuted."""
+    """Score và xác suất của mô hình đã đóng băng khi ``top_k`` feature quan trọng nhất bị hoán vị."""
     importance = feature_importance(df, scorer, seed=seed)
     top = [c for c in importance.index[:top_k] if importance[c] > 0] or list(importance.index[:1])
     rng = np.random.default_rng(seed)
@@ -146,7 +146,7 @@ def degraded_scores(
 
 
 def score_table(df: pd.DataFrame, scorer: FittedScorer, degrade_top_k: int = 3) -> tuple[pd.DataFrame, dict]:
-    """Add ``s``, ``m`` (and their degraded versions) to every unit; report quality on S2."""
+    """Thêm ``s``, ``m`` (và các phiên bản suy giảm) cho mọi đơn vị; báo cáo chất lượng trên S2."""
     out = df.copy()
     out["s"] = scorer.score(out)
     out["m"] = scorer.probability(out["s"].to_numpy())

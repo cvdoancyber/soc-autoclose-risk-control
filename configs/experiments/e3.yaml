@@ -1,16 +1,16 @@
 name: e3
-description: active (Neyman) audits and the doubly robust estimator (RQ3)
+description: audit chủ động (Neyman) và estimator doubly robust (RQ3)
 hypothesis: >
-  H3. Active audits need at least 30% fewer audits than uniform audits for the
-  same auto-closed share. P2-DR is the variance ablation of P2.
-# The active design lowers the audit probability of low-risk incidents to
-# pi_min, which is also the propensity floor that sets the range of their
-# terms in the bound. pi_min is therefore a share of the budget
-# (settings.pi_min_ratio, 0.5 by default) and the full grid varies it. With
-# few labeled positives the floor dominates and uniform audits can win (see
-# docs/method.md, "How many positives a certificate needs"). The scorer factor
-# of the plan is the score quality of the synthetic stream; on GUIDE, run once
-# per scored table (logistic, gbm, rule).
+  H3. Audit chủ động cần ít hơn audit đồng đều ít nhất 30% số lần audit để đạt
+  cùng tỷ lệ auto-close. P2-DR là ablation về phương sai của P2.
+# Design chủ động hạ xác suất audit của incident rủi ro thấp xuống pi_min, cũng
+# chính là propensity floor xác định miền giá trị của các số hạng tương ứng
+# trong bound. Vì vậy pi_min được đặt theo tỷ lệ của budget
+# (settings.pi_min_ratio, mặc định 0.5) và grid đầy đủ thay đổi tỷ lệ này. Khi
+# có ít incident dương có label, floor chi phối và audit đồng đều có thể thắng
+# (xem docs/method.md, mục "Cần bao nhiêu incident dương để chứng nhận được").
+# Yếu tố scorer trong kế hoạch ở đây là chất lượng score của stream tổng hợp;
+# trên GUIDE, chạy một lần cho mỗi bảng đã chấm điểm (logistic, gbm, rule).
 
 methods: [p1, p2, p2_dr]
 
@@ -22,8 +22,8 @@ criteria:
     b: p1
     min_reduction: 0.30
     rule: >
-      Rejected if the median reduction in audits at equal automation is below
-      30%, or if the 95% bootstrap interval of the reduction contains 0.
+      Bác bỏ nếu mức giảm audit trung vị ở cùng automation dưới 30%, hoặc nếu
+      khoảng bootstrap 95% của mức giảm chứa 0.
 
 grid:
   quick:

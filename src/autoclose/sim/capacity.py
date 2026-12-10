@@ -1,4 +1,4 @@
-"""Analyst workload accounting."""
+"""Ghi nhận khối lượng công việc của analyst."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from dataclasses import dataclass
 
 @dataclass
 class CapacityTracker:
-    """Backlog of analyst work when capacity is limited.
+    """Backlog công việc của analyst khi năng lực có hạn.
 
-    ``capacity_rate`` is the share of the window's incident volume that analysts
-    can handle (escalations plus audits). ``None`` means unlimited capacity;
-    the load is then only recorded. Capacity does not change labels or delays
-    in this version of the simulator.
+    ``capacity_rate`` là tỷ lệ khối lượng incident của window mà analyst xử lý
+    được (escalate cộng audit). ``None`` nghĩa là năng lực không giới hạn; khi đó
+    tải chỉ được ghi lại. Trong phiên bản này của bộ mô phỏng, capacity không làm
+    thay đổi label hay delay.
     """
 
     capacity_rate: float | None = None

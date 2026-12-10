@@ -1,4 +1,4 @@
-"""Experiment configuration, grid expansion and the command-line runner."""
+"""Cấu hình thực nghiệm, mở rộng grid và lệnh chạy."""
 
 from pathlib import Path
 
@@ -19,7 +19,7 @@ def test_overrides_and_nested_paths():
     out = parse_overrides(["settings.beta=0.02", "data.synthetic.drift=scorer", "data.drift=null"])
     assert out == {"settings": {"beta": 0.02}, "data": {"synthetic": {"drift": "scorer"}, "drift": None}}
     d = {"data": {"drift": None}}
-    set_path(d, "data.drift.type", "prevalence")  # replaces a null level
+    set_path(d, "data.drift.type", "prevalence")  # thay thế một cấp đang là null
     assert get_path(d, "data.drift.type") == "prevalence"
     assert deep_merge({"a": {"b": 1, "c": 2}}, {"a": {"b": 3}}) == {"a": {"b": 3, "c": 2}}
 
@@ -37,15 +37,15 @@ def test_grid_restriction_zip_and_dedupe():
     }
     configs = expand(exp, "quick", {"settings": {"beta": 0.05}})
     by_method = pd.Series([c.method for c in configs]).value_counts()
-    # b1: bound does not apply (deduplicated), budget 0.05 skipped -> 1
-    # p1: 2 budgets x 2 bounds -> 4; p2: 2 budgets -> 2
+    # b1: bound không áp dụng (gộp trùng), bỏ budget 0.05 -> 1
+    # p1: 2 budget x 2 bound -> 4; p2: 2 budget -> 2
     assert by_method.to_dict() == {"p1": 4, "p2": 2, "b1": 1}
     p2 = [c for c in configs if c.method == "p2"]
     assert {(c.settings["budget"], c.settings["pi_min"]) for c in p2} == {(0.02, 0.01), (0.05, 0.025)}
     assert all(c.settings["beta"] == 0.05 for c in configs)
     assert len({c.config_id for c in configs}) == len(configs)
     p1 = [c for c in configs if c.method == "p1"]
-    # betting is P1's default, so its override is dropped; the factor label stays
+    # betting là mặc định của P1 nên ghi đè bị bỏ; nhãn yếu tố vẫn giữ
     assert {c.method_overrides.get("bound", "betting") for c in p1} == {"hoeffding", "betting"}
     assert {c.factors["method.bound"] for c in p1} == {"hoeffding", "betting"}
 
@@ -76,7 +76,7 @@ def test_one_window_per_stream_is_seeded():
 def test_runner_end_to_end(tmp_path):
     exp = {
         "name": "tiny",
-        "description": "end-to-end check",
+        "description": "kiểm tra đầu cuối",
         "methods": ["b1", "p1", "oracle"],
         "grid": {"quick": {"settings.budget": [0.0, 0.05]}},
     }
@@ -92,9 +92,9 @@ def test_runner_end_to_end(tmp_path):
     summary = pd.read_csv(out / "summary.csv")
     assert set(runs["method"]) == {"b1", "p1", "oracle"}
     assert set(runs["stream"]) == {0, 1}
-    assert len(summary) == 6  # 3 methods x 2 budgets
+    assert len(summary) == 6  # 3 phương pháp x 2 budget
     no_audit = summary[(summary["method"] == "p1") & (summary["settings.budget"] == 0.0)]
-    assert no_audit["automation_mean"].iloc[0] == 0.0  # nothing can be certified without audits
+    assert no_audit["automation_mean"].iloc[0] == 0.0  # không chứng nhận được gì khi không có audit
     assert (out / "config.json").exists()
     assert (out / "figures" / "validity_vs_automation.png").exists()
     assert (out / "figures" / "automation_vs_budget.png").exists()
@@ -106,7 +106,7 @@ def test_sub_grids_are_pooled():
         "grid": {"full": [{"method.estimator": ["ht", "dr"]}, {"settings.grid_size": [50, 200]}]},
     }
     configs = expand(exp, "full", {"settings": {"grid_size": 200}})
-    # ht (default) + dr from the first sub-grid; 50 and 200 from the second, 200 = default ht config
+    # ht (mặc định) + dr từ sub-grid đầu; 50 và 200 từ sub-grid thứ hai, 200 = cấu hình ht mặc định
     assert len(configs) == 3
     default = [c for c in configs if not c.method_overrides and c.settings["grid_size"] == 200]
     assert default[0].factors == {"method.estimator": "ht", "settings.grid_size": 200}
@@ -134,11 +134,11 @@ def test_budget_reduction_and_criteria():
     for stream in range(6):
         for budget in (0.01, 0.02, 0.04):
             rows.append({"method": "p1", "stream": stream, "budget": budget, "automation": 0.2 + 5 * budget})
-            # p2 reaches the same automation with half the budget
+            # p2 đạt cùng automation với một nửa budget
             rows.append({"method": "p2", "stream": stream, "budget": budget, "automation": 0.2 + 10 * budget})
     runs = pd.DataFrame(rows)
     red = budget_reductions(runs, "p2", "p1")
     assert red["reduction"].median() == pytest.approx(0.5)
     exp = {"criteria": [{"id": "H3", "type": "budget_reduction", "a": "p2", "b": "p1", "min_reduction": 0.3}]}
     verdicts = evaluate_criteria(exp, runs, pd.DataFrame({"method": []}), 0.1)
-    assert verdicts["verdict"].iloc[0] == "supported"
+    assert verdicts["kết luận"].iloc[0] == "ủng hộ"

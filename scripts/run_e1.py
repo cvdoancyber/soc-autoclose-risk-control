@@ -1,6 +1,6 @@
-"""Experiment E1: naive recalibration under selective labels (RQ1).
+"""Thực nghiệm E1: recalibration ngây thơ khi label bị chọn lọc (RQ1).
 
-Design: configs/experiments/e1.yaml. Extra arguments are passed on, e.g.::
+Thiết kế: configs/experiments/e1.yaml. Các tham số thêm được chuyển tiếp, ví dụ::
 
     python scripts/run_e1.py --profile full --jobs 8
     python scripts/run_e1.py --table data/processed/guide_scored_gbm.parquet

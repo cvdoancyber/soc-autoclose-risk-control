@@ -1,4 +1,4 @@
-"""Audit designs for closed incidents: uniform and active (Neyman) allocation."""
+"""Audit design cho incident bị đóng: đồng đều và chủ động (Neyman allocation)."""
 
 from __future__ import annotations
 
@@ -10,12 +10,12 @@ import numpy as np
 def neyman_allocation(
     v: np.ndarray, budget_rate: float, pi_min: float, pi_max: float = 1.0, iters: int = 100
 ) -> tuple[np.ndarray, float]:
-    """Solve ``min sum v_i / pi_i  s.t.  mean(pi) = budget_rate, pi_min <= pi <= pi_max``.
+    """Giải ``min sum v_i / pi_i  s.t.  mean(pi) = budget_rate, pi_min <= pi <= pi_max``.
 
-    The solution is ``pi_i = clip(c * sqrt(v_i), pi_min, pi_max)`` with ``c`` found
-    by bisection. With ``v = m(x)`` it minimises the variance of the HT estimate;
-    with ``v = m(x)(1 - m(x))`` that of the DR estimate.
-    Returns the probabilities and the constant ``c``.
+    Lời giải là ``pi_i = clip(c * sqrt(v_i), pi_min, pi_max)`` với ``c`` tìm bằng
+    chia đôi. Với ``v = m(x)`` nó cực tiểu phương sai của ước lượng HT; với
+    ``v = m(x)(1 - m(x))`` là phương sai của ước lượng DR.
+    Trả về các xác suất và hằng số ``c``.
     """
     root = np.sqrt(np.maximum(np.asarray(v, dtype=float), 0.0))
     n = root.size
@@ -44,10 +44,10 @@ def neyman_allocation(
 
 @dataclass
 class AuditDesign:
-    """Audit probability as a function of the model probability ``m``.
+    """Xác suất audit như một hàm của xác suất mô hình ``m``.
 
-    The design for a window is fixed before the window starts, using only
-    past data, so the propensities stay known and predictable.
+    Design của một window được cố định trước khi window bắt đầu và chỉ dùng dữ liệu
+    quá khứ, nên các propensity luôn biết trước và predictable.
     """
 
     kind: str = "uniform"
@@ -64,7 +64,7 @@ class AuditDesign:
     def fit_active(
         cls, m_reference: np.ndarray, budget_rate: float, pi_min: float, estimator: str = "ht"
     ) -> AuditDesign:
-        """Fit ``c`` on incidents expected to be closed in the next window."""
+        """Fit ``c`` trên các incident dự kiến bị đóng ở window kế tiếp."""
         m_reference = np.asarray(m_reference, dtype=float)
         if m_reference.size == 0:
             return cls.uniform(max(budget_rate, pi_min))
@@ -72,7 +72,7 @@ class AuditDesign:
         return cls(kind="active", c=float(c), pi_min=float(pi_min), estimator=estimator)
 
     def floor(self) -> float:
-        """Smallest audit probability the design can give, known before the window."""
+        """Xác suất audit nhỏ nhất mà design có thể cho, biết trước window."""
         if self.kind == "uniform":
             return float(self.rate)
         if not np.isfinite(self.c):

@@ -1,4 +1,4 @@
-"""Adaptive adjustment of the calibration target under drift."""
+"""Điều chỉnh thích nghi target của calibration khi có drift."""
 
 from __future__ import annotations
 
@@ -9,13 +9,13 @@ import numpy as np
 
 @dataclass
 class ACITarget:
-    """Adaptive conformal inference on the target (Gibbs and Candes, 2021).
+    """Adaptive conformal inference trên target (Gibbs và Candès, 2021).
 
-    After each window the target used for the next calibration moves by
+    Sau mỗi window, target dùng cho lần calibration kế tiếp dịch chuyển theo
     ``beta_{t+1} = min(beta, max(beta_min, beta_t + gamma (beta - FNR_hat_t)))``,
-    where ``FNR_hat_t`` is the design-based estimate of the realised risk of
-    the deployed threshold. The target is only ever tightened below ``beta``,
-    so the within-window guarantee at ``beta`` is kept.
+    trong đó ``FNR_hat_t`` là ước lượng theo thiết kế của rủi ro thực tế của
+    threshold đã triển khai. Target chỉ được thắt chặt dưới ``beta``, nên bảo đảm
+    trong window ở mức ``beta`` được giữ nguyên.
     """
 
     beta: float
@@ -25,7 +25,7 @@ class ACITarget:
 
     def __post_init__(self) -> None:
         if not 0 < self.beta_min <= self.beta < 1:
-            raise ValueError("need 0 < beta_min <= beta < 1")
+            raise ValueError("cần 0 < beta_min <= beta < 1")
         self.beta_t = self.beta
 
     def update(self, fnr_hat: float) -> float:

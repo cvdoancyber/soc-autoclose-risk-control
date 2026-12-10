@@ -1,4 +1,4 @@
-# data and results are produced locally (see docs/data.md, docs/reproducibility.md)
+# dữ liệu và kết quả được tạo trên máy (xem docs/data.md, docs/reproducibility.md)
 data/raw/
 data/processed/
 data/interim/
@@ -16,7 +16,7 @@ dist/
 venv/
 .env
 
-# tools
+# công cụ
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -24,7 +24,7 @@ venv/
 htmlcov/
 .ipynb_checkpoints/
 
-# editors and OS
+# trình soạn thảo và hệ điều hành
 .vscode/
 .idea/
 *.swp

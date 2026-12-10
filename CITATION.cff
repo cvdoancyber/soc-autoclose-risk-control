@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use this software, please cite it as below."
-title: "soc-autoclose-risk-control: certified auto-closing of SOC alerts under selective labels"
+message: "Nếu sử dụng phần mềm này, vui lòng trích dẫn như dưới đây."
+title: "soc-autoclose-risk-control: auto-close alert SOC có chứng nhận rủi ro khi label bị chọn lọc"
 type: software
 authors:
   - name: "ChuVanDoan"

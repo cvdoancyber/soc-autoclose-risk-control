@@ -1,6 +1,6 @@
-"""Experiment E5: heterogeneous and new tenants (RQ4).
+"""Thực nghiệm E5: tenant khác nhau và tenant mới (RQ4).
 
-Design: configs/experiments/e5.yaml. Extra arguments are passed on, e.g.::
+Thiết kế: configs/experiments/e5.yaml. Các tham số thêm được chuyển tiếp, ví dụ::
 
     python scripts/run_e5.py --profile full --jobs 8
     python scripts/run_e5.py --table data/processed/guide_scored_gbm.parquet

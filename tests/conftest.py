@@ -1,4 +1,4 @@
-"""Shared helpers: i.i.d. incidents with a known FNR curve and a selective-label design."""
+"""Hàm dùng chung: incident i.i.d. có đường FNR biết trước và một selective-label design."""
 
 from __future__ import annotations
 
@@ -8,12 +8,12 @@ from scipy import stats
 
 from autoclose.calib import CalibrationSet
 
-POS = (4.0, 1.5)  # score distribution of true incidents
-NEG = (1.5, 4.0)  # score distribution of benign incidents
+POS = (4.0, 1.5)  # phân phối score của incident thật
+NEG = (1.5, 4.0)  # phân phối score của incident lành tính
 
 
 def true_fnr(tau: float) -> float:
-    """Exact FNR of "close if s <= tau" for the generator below."""
+    """FNR chính xác của "đóng nếu s <= tau" với bộ sinh bên dưới."""
     return float(stats.beta.cdf(tau, *POS))
 
 
@@ -26,7 +26,7 @@ def draw_incidents(rng: np.random.Generator, n: int, prevalence: float = 0.35):
 def selective_labels(
     rng: np.random.Generator, s: np.ndarray, y: np.ndarray, tau_deployed: float, q: float
 ) -> CalibrationSet:
-    """Escalate s > tau_deployed (label observed); audit closed incidents with probability q."""
+    """Escalate s > tau_deployed (quan sát được label); audit incident bị đóng với xác suất q."""
     closed = s <= tau_deployed
     audited = closed & (rng.random(s.shape[0]) < q)
     observed = ~closed | audited

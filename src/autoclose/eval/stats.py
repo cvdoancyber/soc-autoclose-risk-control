@@ -1,12 +1,12 @@
-"""Statistical tools for the analysis plan (docs/experiments.md, section "Statistics").
+"""Công cụ thống kê cho kế hoạch phân tích (docs/experiments.md, mục "Thống kê").
 
-* Validity: a one-sided binomial test of "violation frequency <= delta" and
-  Clopper-Pearson bounds, computed on ONE pre-selected window per stream so
-  that the observations are independent.
-* Averages over all (stream, window) pairs get cluster-bootstrap intervals
-  that resample streams.
-* Paired comparisons between methods on the same streams use the Wilcoxon
-  signed-rank test with Holm's correction within each family of hypotheses.
+* Tính hợp lệ: kiểm định nhị thức một phía cho "tần suất vi phạm <= delta" và
+  bound Clopper-Pearson, tính trên MỘT window chọn sẵn cho mỗi stream để các
+  quan sát độc lập.
+* Trung bình trên mọi cặp (stream, window) có khoảng tin cậy cluster bootstrap,
+  lấy mẫu lại theo stream.
+* So sánh theo cặp giữa các phương pháp trên cùng các stream dùng kiểm định
+  Wilcoxon signed-rank với hiệu chỉnh Holm trong mỗi họ giả thuyết.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from scipy import stats
 
 
 def clopper_pearson(k: int, n: int, conf: float = 0.95, side: str = "two") -> tuple[float, float]:
-    """Exact binomial interval; ``side`` is ``two``, ``lower`` or ``upper`` (one-sided)."""
+    """Khoảng nhị thức chính xác; ``side`` là ``two``, ``lower`` hoặc ``upper`` (một phía)."""
     if n == 0:
         return 0.0, 1.0
     alpha = 1 - conf
@@ -34,14 +34,14 @@ def clopper_pearson(k: int, n: int, conf: float = 0.95, side: str = "two") -> tu
 
 
 def binom_test_greater(k: int, n: int, p0: float) -> float:
-    """p-value of ``H0: p <= p0`` against ``p > p0`` (small = clear violation)."""
+    """p-value của ``H0: p <= p0`` so với ``p > p0`` (nhỏ = vi phạm rõ ràng)."""
     if n == 0:
         return 1.0
     return float(stats.binom.sf(k - 1, n, p0))
 
 
 def simultaneous_cp_lower(k: np.ndarray, n: np.ndarray, conf: float = 0.95) -> np.ndarray:
-    """One-sided lower Clopper-Pearson bounds valid simultaneously over all configurations (Bonferroni)."""
+    """Cận dưới Clopper-Pearson một phía, hợp lệ đồng thời cho mọi cấu hình (Bonferroni)."""
     k, n = np.asarray(k), np.asarray(n)
     m = max(k.size, 1)
     level = 1 - (1 - conf) / m
@@ -56,7 +56,7 @@ def cluster_bootstrap_ci(
     conf: float = 0.95,
     seed: int = 0,
 ) -> tuple[float, float, float]:
-    """Point estimate and percentile interval, resampling whole clusters (streams)."""
+    """Ước lượng điểm và khoảng phân vị, lấy mẫu lại cả cụm (stream)."""
     values = np.asarray(values, dtype=float)
     clusters = np.asarray(clusters)
     ok = ~np.isnan(values)
@@ -75,7 +75,7 @@ def cluster_bootstrap_ci(
 
 
 def paired_wilcoxon(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
-    """Wilcoxon signed-rank test on paired differences ``a - b``; returns (statistic, p)."""
+    """Kiểm định Wilcoxon signed-rank trên hiệu theo cặp ``a - b``; trả về (thống kê, p)."""
     d = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
     d = d[~np.isnan(d)]
     if d.size == 0 or np.allclose(d, 0):
@@ -85,7 +85,7 @@ def paired_wilcoxon(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
 
 
 def holm(pvalues: np.ndarray) -> np.ndarray:
-    """Holm step-down adjusted p-values."""
+    """p-value đã hiệu chỉnh theo thủ tục step-down của Holm."""
     p = np.asarray(pvalues, dtype=float)
     m = p.size
     order = np.argsort(p)
@@ -98,10 +98,10 @@ def holm(pvalues: np.ndarray) -> np.ndarray:
 
 
 def one_window_per_stream(runs: pd.DataFrame, seed: int = 0, stream_col: str = "stream") -> pd.DataFrame:
-    """Keep one window per stream, chosen by a seeded draw fixed before looking at results.
+    """Giữ một window cho mỗi stream, chọn bằng một lần rút có seed cố định trước khi xem kết quả.
 
-    The draw depends only on the stream index and the seed, so every method
-    and configuration uses the same window of a given stream.
+    Lần rút chỉ phụ thuộc chỉ số stream và seed, nên mọi phương pháp và cấu hình
+    dùng cùng một window của một stream.
     """
     out = []
     for stream, part in runs.groupby(stream_col, sort=True):

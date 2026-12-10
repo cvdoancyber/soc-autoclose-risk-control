@@ -1,4 +1,4 @@
-"""Group-wise (Mondrian) calibration across tenant groups."""
+"""Calibration theo nhóm (Mondrian) trên các nhóm tenant."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from .weighting import density_ratio_weights
 
 @dataclass
 class GroupThreshold:
-    """One threshold per tenant group, with a default for unseen groups."""
+    """Một threshold cho mỗi nhóm tenant, kèm giá trị mặc định cho nhóm chưa thấy."""
 
     by_group: dict
     default: float
@@ -31,10 +31,10 @@ class GroupThreshold:
 
 
 def thresholds_per_incident(tau: float | GroupThreshold, group: np.ndarray | None, n: int) -> np.ndarray:
-    """Threshold applied to each of ``n`` incidents."""
+    """Threshold áp cho từng incident trong ``n`` incident."""
     if isinstance(tau, GroupThreshold):
         if group is None:
-            raise ValueError("group thresholds need group labels")
+            raise ValueError("threshold theo nhóm cần nhãn nhóm")
         return tau.per_incident(group)
     return np.full(n, float(tau))
 
@@ -51,19 +51,19 @@ def mondrian_thresholds(
     weighting: bool = False,
     w_max: float = 20.0,
 ) -> GroupThreshold:
-    """Calibrate each tenant group at level ``delta / G``.
+    """Calibrate từng nhóm tenant ở mức ``delta / G``.
 
-    ``select(cs, delta, weights=None, w_max=None)`` returns a threshold. A union
-    bound over the ``G`` groups gives the guarantee for all groups at once.
+    ``select(cs, delta, weights=None, w_max=None)`` trả về một threshold. Union
+    bound trên ``G`` nhóm cho bảo đảm đồng thời với mọi nhóm.
 
-    Without weighting, a group with fewer than ``n_min`` observed true incidents
-    uses the smaller of its own threshold and the pooled one. With weighting,
-    every group is calibrated on the pooled data reweighted towards the
-    group's covariate distribution (weighted conformal, Tibshirani et al., 2019);
-    that guarantee is only approximate because the weights are estimated.
+    Khi không đánh trọng số, nhóm có ít hơn ``n_min`` incident thật quan sát được
+    dùng giá trị nhỏ hơn giữa threshold của chính nó và threshold gộp. Khi có đánh
+    trọng số, mọi nhóm được calibrate trên dữ liệu gộp đã đánh trọng số về phía
+    phân phối covariate của nhóm (weighted conformal, Tibshirani và cộng sự, 2019);
+    bảo đảm này chỉ gần đúng vì trọng số là ước lượng.
     """
     if cs.group is None:
-        raise ValueError("Mondrian calibration needs group labels")
+        raise ValueError("Mondrian calibration cần nhãn nhóm")
     groups = np.unique(cs.group)
     n_groups = max(len(groups), 1)
     pooled = select(cs, delta)

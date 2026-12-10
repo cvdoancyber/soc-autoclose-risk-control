@@ -1,20 +1,20 @@
-"""Risk-controlled automatic alert closing for Security Operations Centers.
+"""Auto-close alert trong Security Operations Center có kiểm soát rủi ro.
 
-The package chooses the auto-close threshold of a triage scorer so that the
-false negative rate (the share of true incidents that are closed without an
-analyst looking at them) stays below a target ``beta`` with probability at
-least ``1 - delta``, even though labels are only observed for escalated
-incidents and for closed incidents that are randomly audited by design.
+Package chọn auto-close threshold của một triage scorer sao cho false negative
+rate (tỷ lệ incident thật bị đóng mà không có analyst xem) không vượt target
+``beta`` với xác suất ít nhất ``1 - delta``, dù label chỉ quan sát được với các
+incident được escalate và các incident bị đóng được audit ngẫu nhiên theo thiết
+kế.
 
-Subpackages
------------
-calib        estimators, confidence bounds, threshold selection, ACI, Mondrian
-sim          closed-loop simulator (stream, policy, audits, label delays, capacity)
-data         GUIDE, AIT-ADS, alert sets, SOC lab loaders and a synthetic generator
-features     time-constrained features
-scorers      logistic, gradient boosting and rule-based scorers with calibration
-eval         metrics, statistical tests and plots
-experiments  experiment registry (E1-E7) and command line runner
+Các subpackage
+--------------
+calib        estimator, confidence bound, chọn threshold, ACI, Mondrian
+sim          bộ mô phỏng closed loop (stream, policy, audit, label delay, capacity)
+data         loader cho GUIDE, AIT-ADS, bộ alert, SOC lab và bộ sinh dữ liệu tổng hợp
+features     feature có ràng buộc thời gian
+scorers      scorer logistic, gradient boosting và rule-based kèm calibration
+eval         chỉ số, kiểm định thống kê và hình
+experiments  danh mục thực nghiệm (E1-E7) và lệnh chạy
 """
 
 __version__ = "0.1.0"

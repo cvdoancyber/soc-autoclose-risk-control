@@ -1,17 +1,16 @@
-"""Synthetic incident streams whose true risk is known exactly.
+"""Incident stream tổng hợp có rủi ro thật biết chính xác.
 
-Scores are drawn from Beta distributions given the label, so the FNR of any
-threshold has a closed form. The generator supports tenants with different
-prevalence, a diurnal arrival pattern, the three drift scenarios of
-experiment E4 (prevalence doubling, a new detector, scorer degradation) and
-tenants that only appear in the evaluation phase (experiment E5). A drift
-starts at ``drift_at`` (share of the stream) and is abrupt by default; with
-``drift_ramp_hours > 0`` it builds up linearly over that many hours (gradual
-drift).
+Score được lấy từ phân phối Beta theo label, nên FNR của mọi threshold có dạng
+đóng. Bộ sinh hỗ trợ các tenant có tỷ lệ dương khác nhau, chu kỳ đến theo ngày,
+ba kịch bản drift của thực nghiệm E4 (tỷ lệ dương tăng gấp đôi, detector mới,
+scorer suy giảm) và các tenant chỉ xuất hiện trong giai đoạn đánh giá (thực
+nghiệm E5). Drift bắt đầu tại ``drift_at`` (tỷ lệ chiều dài stream) và mặc định
+là đột ngột; với ``drift_ramp_hours > 0`` nó tăng tuyến tính trong ngần ấy giờ
+(drift từ từ).
 
-The model probability ``m`` is the Bayes posterior of the *pre-drift* model
-with the tenant prevalence learned on history, so it becomes misspecified
-after a drift, as a deployed model would.
+Xác suất mô hình ``m`` là posterior Bayes của mô hình *trước drift* với tỷ lệ
+dương của tenant học từ lịch sử, nên nó bị đặc tả sai sau drift, giống như một
+mô hình đã triển khai.
 """
 
 from __future__ import annotations
@@ -28,7 +27,7 @@ QUALITY_PRESETS: dict[str, tuple[tuple[float, float], tuple[float, float]]] = {
     "medium": ((4.0, 1.5), (1.5, 4.0)),
     "poor": ((2.5, 1.8), (1.8, 2.5)),
 }
-"""Score distributions (true incidents, benign incidents) for scorers of different quality."""
+"""Phân phối score (incident thật, incident lành tính) cho các scorer có chất lượng khác nhau."""
 
 
 @dataclass
@@ -61,9 +60,9 @@ class SyntheticConfig:
         if self.quality is not None:
             self.pos_score, self.neg_score = QUALITY_PRESETS[self.quality]
         if self.drift not in (None, "prevalence", "detector", "scorer"):
-            raise ValueError("drift must be None, 'prevalence', 'detector' or 'scorer'")
+            raise ValueError("drift phải là None, 'prevalence', 'detector' hoặc 'scorer'")
         if abs(sum(self.splits) - 1.0) > 1e-9:
-            raise ValueError("splits must sum to 1")
+            raise ValueError("splits phải có tổng bằng 1")
 
     @classmethod
     def from_dict(cls, d: dict | None) -> SyntheticConfig:
@@ -71,11 +70,11 @@ class SyntheticConfig:
         known = {f.name for f in fields(cls)}
         unknown = set(d) - known
         if unknown:
-            raise ValueError(f"unknown synthetic options {sorted(unknown)}")
+            raise ValueError(f"tùy chọn tổng hợp không hợp lệ {sorted(unknown)}")
         return cls(**d)
 
     def components(self) -> list[dict]:
-        """Score distributions per component: 0 base, 1 new detector, 2 degraded scorer."""
+        """Phân phối score theo thành phần: 0 cơ bản, 1 detector mới, 2 scorer suy giảm."""
         return [
             {"pos": self.pos_score, "neg": self.neg_score, "noise": 0.0},
             {"pos": self.detector_pos_score, "neg": self.neg_score, "noise": 0.0},
@@ -84,11 +83,11 @@ class SyntheticConfig:
 
 
 class SyntheticRiskModel:
-    """Exact expected FNR of per-incident thresholds over a set of incidents.
+    """FNR kỳ vọng chính xác của threshold theo từng incident trên một tập incident.
 
-    For incidents ``i`` with true-incident probability ``pi1_i`` and component
-    ``c_i``, ``R = sum_i pi1_i F_{c_i}(thr_i) / sum_i pi1_i`` where ``F_c`` is the
-    score CDF of true incidents in component ``c``.
+    Với incident ``i`` có xác suất là incident thật ``pi1_i`` và thành phần ``c_i``,
+    ``R = sum_i pi1_i F_{c_i}(thr_i) / sum_i pi1_i`` trong đó ``F_c`` là CDF của score
+    của incident thật trong thành phần ``c``.
     """
 
     def __init__(self, components: list[dict]):
@@ -106,11 +105,11 @@ class SyntheticRiskModel:
         return out
 
     def cdf_pos(self, comp: np.ndarray, thr: np.ndarray) -> np.ndarray:
-        """``P(s <= thr | true incident)`` per incident."""
+        """``P(s <= thr | incident thật)`` theo từng incident."""
         return self._cdf(comp, thr, "pos")
 
     def cdf_neg(self, comp: np.ndarray, thr: np.ndarray) -> np.ndarray:
-        """``P(s <= thr | benign)`` per incident."""
+        """``P(s <= thr | lành tính)`` theo từng incident."""
         return self._cdf(comp, thr, "neg")
 
     def bind(self, df: pd.DataFrame) -> _BoundRisk:
@@ -129,7 +128,7 @@ class _BoundRisk:
         return float(np.sum(w * self.model.cdf_pos(self.comp[idx], np.asarray(thr, dtype=float))) / den)
 
     def for_rate(self, idx: np.ndarray, thr: np.ndarray) -> float:
-        """Exact false-omission rate: share of true incidents among the auto-closed."""
+        """False-omission rate chính xác: tỷ lệ incident thật trong số incident bị auto-close."""
         thr = np.asarray(thr, dtype=float)
         p1, comp = self.pi1[idx], self.comp[idx]
         closed_pos = p1 * self.model.cdf_pos(comp, thr)
@@ -147,7 +146,7 @@ def _arrival_times(cfg: SyntheticConfig, rng: np.random.Generator) -> np.ndarray
 
 
 def generate_synthetic(cfg: SyntheticConfig, seed: int) -> tuple[pd.DataFrame, SyntheticRiskModel]:
-    """Draw one stream; return the canonical table and its exact risk model."""
+    """Sinh một stream; trả về bảng chuẩn và mô hình rủi ro chính xác của nó."""
     rng = np.random.default_rng(seed)
     t = _arrival_times(cfg, rng)
     ranks = np.arange(1, cfg.n_orgs + 1, dtype=float)
@@ -160,7 +159,7 @@ def generate_synthetic(cfg: SyntheticConfig, seed: int) -> tuple[pd.DataFrame, S
     n_new = int(round(cfg.new_tenant_fraction * cfg.n_orgs))
     new_orgs = rng.choice(cfg.n_orgs, size=n_new, replace=False) if n_new else np.empty(0, int)
     is_new = np.isin(org, new_orgs)
-    keep = ~(is_new & (t < s3_start))  # new tenants join at the start of S3
+    keep = ~(is_new & (t < s3_start))  # tenant mới gia nhập từ đầu S3
     t, org, is_new = t[keep], org[keep], is_new[keep]
     n = t.size
 
@@ -169,7 +168,7 @@ def generate_synthetic(cfg: SyntheticConfig, seed: int) -> tuple[pd.DataFrame, S
     pi1 = expit(true_logit)
     t0 = cfg.drift_at * cfg.hours
     if cfg.drift_ramp_hours > 0:
-        ramp = np.clip((t - t0) / cfg.drift_ramp_hours, 0.0, 1.0)  # 0 before, 1 when complete
+        ramp = np.clip((t - t0) / cfg.drift_ramp_hours, 0.0, 1.0)  # 0 trước khi bắt đầu, 1 khi đã xong
     else:
         ramp = (t >= t0).astype(float)
     comp = np.zeros(n, dtype=int)
@@ -189,7 +188,7 @@ def generate_synthetic(cfg: SyntheticConfig, seed: int) -> tuple[pd.DataFrame, S
         noisy = (comp == c) & (rng.random(n) < spec["noise"])
         s[noisy] = rng.random(int(noisy.sum()))
 
-    # pre-drift Bayes posterior; tenants unseen in history get the global prior
+    # posterior Bayes trước drift; tenant chưa thấy trong lịch sử nhận prior chung
     prior = expit(np.where(is_new, logit(cfg.prevalence), base_logit))
     sc = np.clip(s, 1e-9, 1 - 1e-9)
     f1 = stats.beta.pdf(sc, *cfg.pos_score)

@@ -1,17 +1,17 @@
-"""Closed-loop simulation: decide, audit, wait for labels, recalibrate, repeat.
+"""Mô phỏng closed loop: quyết định, audit, chờ label, recalibrate, lặp lại.
 
-The simulator replays an incident stream in time order:
+Bộ mô phỏng phát lại một incident stream theo thứ tự thời gian:
 
-1. warm-up (phase S2): deploy the historical threshold ``b0_tau`` with uniform
-   audits at rate ``q0``;
-2. at the start of S3 and after every window of ``window_hours``, build the
-   calibration set from incidents decided at least ``L_max`` hours earlier
-   (the last ``k_windows`` windows' worth), hide every label that is not
-   observed, and let the method choose the next threshold;
-3. deploy it for the next window: close ``s <= tau``, audit closed incidents
-   with probabilities fixed before the window, draw label delays.
+1. warm-up (giai đoạn S2): triển khai threshold lịch sử ``b0_tau`` với audit
+   đồng đều ở tỷ lệ ``q0``;
+2. ở đầu S3 và sau mỗi window dài ``window_hours``, dựng calibration set từ các
+   incident đã được quyết định cách đây ít nhất ``L_max`` giờ (lượng dữ liệu
+   của ``k_windows`` window gần nhất), che mọi label chưa quan sát được, và để
+   phương pháp chọn threshold kế tiếp;
+3. triển khai nó cho window kế tiếp: đóng ``s <= tau``, audit các incident bị
+   đóng với xác suất cố định trước window, sinh label delay.
 
-Hidden labels are used only by the evaluation code in ``_window_record``.
+Label ẩn chỉ được dùng bởi mã đánh giá trong ``_window_record``.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from .stream import validate_stream, volume_groups
 
 @dataclass
 class SimSettings:
-    """Parameters of one simulated deployment (defaults follow the research plan)."""
+    """Tham số của một lần triển khai mô phỏng (giá trị mặc định theo kế hoạch nghiên cứu)."""
 
     beta: float = 0.05
     delta: float = 0.10
@@ -64,14 +64,14 @@ class SimSettings:
         if isinstance(self.delays, dict):
             self.delays = DelayModel.from_dict(self.delays)
         if self.pi_min_ratio is not None and self.budget > 0:
-            # floor of the active design as a share of the budget (pi_min = ratio * budget)
+            # floor của design chủ động theo tỷ lệ budget (pi_min = ratio * budget)
             if not 0 < self.pi_min_ratio <= 1:
-                raise ValueError("pi_min_ratio must lie in (0, 1]")
+                raise ValueError("pi_min_ratio phải nằm trong (0, 1]")
             self.pi_min = self.pi_min_ratio * self.budget
         if not 0 < self.beta < 1 or not 0 < self.delta < 1:
-            raise ValueError("beta and delta must lie in (0, 1)")
+            raise ValueError("beta và delta phải nằm trong (0, 1)")
         if self.budget < 0 or self.q0 <= 0 or self.pi_min <= 0:
-            raise ValueError("audit rates must be positive (budget may be 0)")
+            raise ValueError("audit rate phải dương (budget có thể bằng 0)")
 
     @classmethod
     def from_dict(cls, d: dict | None) -> SimSettings:
@@ -89,29 +89,29 @@ def simulate(
     b0_tau: float,
     risk_model=None,
 ) -> pd.DataFrame:
-    """Run one stream under one method; return one row of metrics per S3 window.
+    """Chạy một stream với một phương pháp; trả về một dòng chỉ số cho mỗi window của S3.
 
     Parameters
     ----------
     stream
-        Canonical incident stream (see ``validate_stream``) with common random
-        numbers ``u_audit`` and ``z_delay``.
+        Incident stream chuẩn (xem ``validate_stream``) có common random numbers
+        ``u_audit`` và ``z_delay``.
     method
-        Calibrator and audit design.
+        Calibrator và audit design.
     settings
-        Simulation parameters.
+        Tham số mô phỏng.
     b0_tau
-        Historical threshold chosen on fully labeled S1 data (used by B0 and
-        during warm-up).
+        Threshold lịch sử chọn trên dữ liệu S1 có label đầy đủ (dùng cho B0 và
+        trong warm-up).
     risk_model
-        Optional object with ``bind(df)`` returning an object with
-        ``fnr(indices, thresholds)``, giving the exact expected FNR (synthetic
-        data). Without it the evaluation uses empirical FNR on hidden labels.
+        Đối tượng tùy chọn có ``bind(df)`` trả về một đối tượng có
+        ``fnr(indices, thresholds)``, cho FNR kỳ vọng chính xác (dữ liệu tổng hợp).
+        Nếu không có, phần đánh giá dùng FNR thực nghiệm trên label ẩn.
     """
     validate_stream(stream)
     for col in ("u_audit", "z_delay"):
         if col not in stream.columns:
-            raise ValueError("stream needs common random numbers; call add_common_random_numbers")
+            raise ValueError("stream cần common random numbers; hãy gọi add_common_random_numbers")
     st = settings
     sim = stream[stream["phase"].isin(["S2", "S3"])].sort_values("t", kind="mergesort")
     sim = sim.reset_index(drop=True)
@@ -126,7 +126,7 @@ def simulate(
     in_s3 = (sim["phase"] == "S3").to_numpy()
     n = len(sim)
     group = volume_groups(stream, sim["org"], method.n_groups) if method.mondrian else None
-    # evaluation groups are shared by all methods when set, so worst-group metrics are comparable
+    # khi được đặt, nhóm đánh giá dùng chung cho mọi phương pháp để chỉ số nhóm xấu nhất so sánh được
     eval_group = volume_groups(stream, sim["org"], st.eval_groups) if st.eval_groups else group
     risk = risk_model.bind(sim) if risk_model is not None else None
 
@@ -150,7 +150,7 @@ def simulate(
         closed[ii], audited[ii], decided[ii] = c, a, True
         thr_dep[ii] = thr
         p[ii] = np.where(c, pi, 1.0)
-        # floor of the design, fixed before the window: 1 if the threshold closes nothing
+        # floor của design, cố định trước window: bằng 1 nếu threshold không đóng gì
         floor[ii] = 1.0 if np.all(np.isneginf(thr)) else design.floor()
         delay = st.delays.sample(z_delay[ii], a)
         label_time[ii] = np.where(observed, t[ii] + delay, np.inf)
@@ -177,7 +177,7 @@ def simulate(
             cs,
             level=lvl,
             delta=delta,
-            pi_floor=None,  # per-incident floors recorded at decision time
+            pi_floor=None,  # floor theo từng incident, ghi lại tại thời điểm quyết định
             bound=method.bound,
             estimator=method.estimator,
             risk=method.risk,
@@ -202,7 +202,7 @@ def simulate(
             return audit_only_threshold(cs, for_level, st.delta, st.grid_size, method.bound)
         if kind == "rcps":
             if st.budget <= 0:
-                return NO_AUTOCLOSE  # no audits planned: the risk is not identifiable (M3)
+                return NO_AUTOCLOSE  # không có kế hoạch audit: rủi ro không định danh được (M3)
             if method.mondrian:
                 return mondrian_thresholds(
                     cs,
@@ -213,7 +213,7 @@ def simulate(
                     w_max=method.w_max,
                 )
             return select(cs, st.delta, level)
-        raise ValueError(f"unknown calibrator {kind!r}")
+        raise ValueError(f"calibrator không hợp lệ {kind!r}")
 
     def audit_design(T: float, tau) -> AuditDesign:
         if method.audit == "uniform" or st.budget <= 0:
@@ -222,7 +222,7 @@ def simulate(
         thr = thresholds_per_incident(tau, None if group is None else group[ref], ref.size)
         return AuditDesign.fit_active(m[ref][s[ref] <= thr], st.budget, st.pi_min, method.estimator)
 
-    # 1. warm-up on S2 with the historical threshold and uniform audits at q0
+    # 1. warm-up trên S2 với threshold lịch sử và audit đồng đều ở q0
     T0 = float(t[in_s3].min())
     deploy(~in_s3, np.full(int((~in_s3).sum()), b0_tau), AuditDesign.uniform(st.q0))
 
@@ -271,7 +271,7 @@ def simulate(
 
         cal_idx, cs = calibration_set(Tb)
         if aci is not None and cs.n > 0:
-            # realised risk of the deployed thresholds on the most recent matured window
+            # rủi ro thực tế của các threshold đã triển khai trên window matured gần nhất
             recent = t[cal_idx] > Tb - l_max - W
             level = aci.update(_realised_fnr(cs.subset(recent)))
         if method.calibrator != "oracle":
@@ -284,7 +284,7 @@ def simulate(
 
 
 def _historical_for(stream: pd.DataFrame, b0_tau: float) -> float:
-    """FOR of the historical threshold on S1: the FOR level matched to ``beta``."""
+    """FOR của threshold lịch sử trên S1: mức FOR tương ứng với ``beta``."""
     s1 = stream[stream["phase"] == "S1"]
     closed = s1["s"].to_numpy() <= b0_tau
     if not closed.any():
@@ -293,7 +293,7 @@ def _historical_for(stream: pd.DataFrame, b0_tau: float) -> float:
 
 
 def _realised_fnr(cs: CalibrationSet) -> float:
-    """Design-based (Hajek) estimate of the FNR of the thresholds that were deployed."""
+    """Ước lượng theo thiết kế (Hájek) của FNR của các threshold đã được triển khai."""
     if cs.n == 0:
         return float("nan")
     u = proxy_ht(cs.y, cs.observed, cs.p)
@@ -304,7 +304,7 @@ def _realised_fnr(cs: CalibrationSet) -> float:
 
 
 def _fnr(idx: np.ndarray, thr: np.ndarray, s: np.ndarray, y: np.ndarray, risk) -> tuple[float, float]:
-    """(exact or empirical risk, empirical risk) of per-incident thresholds on ``idx``."""
+    """(rủi ro chính xác hoặc thực nghiệm, rủi ro thực nghiệm) của threshold theo từng incident trên ``idx``."""
     yy = y[idx]
     n_pos = yy.sum()
     emp = float(((s[idx] <= thr) & (yy == 1)).sum() / n_pos) if n_pos > 0 else float("nan")
@@ -313,7 +313,7 @@ def _fnr(idx: np.ndarray, thr: np.ndarray, s: np.ndarray, y: np.ndarray, risk) -
 
 
 def _for(idx: np.ndarray, thr: np.ndarray, s: np.ndarray, y: np.ndarray, risk) -> float:
-    """Exact (synthetic) or empirical false-omission rate of per-incident thresholds on ``idx``."""
+    """False-omission rate chính xác (tổng hợp) hoặc thực nghiệm của threshold theo từng incident trên ``idx``."""
     if risk is not None:
         return float(risk.for_rate(idx, thr))
     c = s[idx] <= thr

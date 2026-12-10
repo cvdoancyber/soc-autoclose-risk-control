@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "soc-autoclose-risk-control"
 version = "0.1.0"
-description = "Certified auto-closing of SOC alerts under selective labels: audit-calibrated risk control with finite-sample guarantees"
+description = "Auto-close alert SOC có chứng nhận rủi ro khi label bị chọn lọc: audit-calibrated risk control với bảo đảm mẫu hữu hạn"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

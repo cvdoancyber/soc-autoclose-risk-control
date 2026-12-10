@@ -1,4 +1,4 @@
-"""Plain YAML configuration with dotted command-line overrides."""
+"""Cấu hình YAML đơn giản kèm ghi đè từ dòng lệnh bằng khóa có dấu chấm."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import yaml
 
 
 def deep_merge(base: dict, extra: dict) -> dict:
-    """Recursively merge ``extra`` into a copy of ``base``."""
+    """Gộp đệ quy ``extra`` vào một bản sao của ``base``."""
     out = copy.deepcopy(base)
     for key, value in (extra or {}).items():
         if isinstance(value, dict) and isinstance(out.get(key), dict):
@@ -21,7 +21,7 @@ def deep_merge(base: dict, extra: dict) -> dict:
 
 
 def set_path(d: dict, dotted: str, value: Any) -> None:
-    """Set ``d["a"]["b"]["c"] = value`` for ``dotted = "a.b.c"``, creating levels."""
+    """Đặt ``d["a"]["b"]["c"] = value`` với ``dotted = "a.b.c"``, tạo các cấp còn thiếu."""
     keys = dotted.split(".")
     cur = d
     for k in keys[:-1]:
@@ -41,11 +41,11 @@ def get_path(d: dict, dotted: str, default: Any = None) -> Any:
 
 
 def parse_overrides(items: list[str] | None) -> dict:
-    """``["settings.beta=0.02", "data.synthetic.drift=scorer"]`` to a nested dict (YAML values)."""
+    """``["settings.beta=0.02", "data.synthetic.drift=scorer"]`` thành dict lồng nhau (giá trị YAML)."""
     out: dict = {}
     for item in items or []:
         if "=" not in item:
-            raise ValueError(f"override {item!r} is not of the form key=value")
+            raise ValueError(f"ghi đè {item!r} không có dạng key=value")
         key, raw = item.split("=", 1)
         set_path(out, key.strip(), yaml.safe_load(raw))
     return out

@@ -1,21 +1,21 @@
-"""GUIDE (Microsoft Security Incident Prediction): evidence rows to an incident table.
+"""GUIDE (Microsoft Security Incident Prediction): từ các dòng bằng chứng sang bảng incident.
 
-GUIDE has one row per piece of evidence, grouped into alerts and incidents,
-with the triage label ``IncidentGrade`` (TruePositive, BenignPositive,
-FalsePositive). The decision unit here is the incident ``(OrgId, IncidentId)``.
+GUIDE có một dòng cho mỗi bằng chứng, được nhóm thành alert và incident, với
+label triage ``IncidentGrade`` (TruePositive, BenignPositive, FalsePositive).
+Đơn vị quyết định ở đây là incident ``(OrgId, IncidentId)``.
 
-Leakage rules
--------------
-* ``IncidentGrade`` is the label; ``ActionGrouped`` and ``ActionGranular``
-  describe what analysts did after triage. None of them is a feature.
-* Verdict-like columns (``LastVerdict``, ``SuspicionLevel``) are not read by
-  default: it is not documented when they become known.
-* Features use only evidence with ``Timestamp <= t_dec``, where ``t_dec`` is
-  the first evidence time plus ``delta_minutes``.
-* Detector and tenant true-positive rates use S1 labels only, out of fold for
-  S1 incidents (see ``autoclose.features.temporal``).
+Quy tắc chống leakage
+---------------------
+* ``IncidentGrade`` là label; ``ActionGrouped`` và ``ActionGranular`` mô tả việc
+  analyst làm sau triage. Không cột nào trong số này là feature.
+* Các cột kiểu verdict (``LastVerdict``, ``SuspicionLevel``) mặc định không được
+  đọc: không có tài liệu nói chúng có từ lúc nào.
+* Feature chỉ dùng bằng chứng có ``Timestamp <= t_dec``, với ``t_dec`` là thời
+  điểm bằng chứng đầu tiên cộng ``delta_minutes``.
+* Tỷ lệ true-positive của detector và tenant chỉ dùng label của S1, tính theo
+  kiểu out-of-fold cho các incident của S1 (xem ``autoclose.features.temporal``).
 
-Usage::
+Cách dùng::
 
     python -m autoclose.data.guide --train data/raw/GUIDE_Train.csv \\
         --out data/processed/guide_incidents.parquet
@@ -78,12 +78,12 @@ NON_FEATURES = {
 
 
 def read_guide(path: str | Path, nrows: int | None = None, columns: list[str] | None = None) -> pd.DataFrame:
-    """Read the evidence table with compact dtypes; parse ``Timestamp`` as UTC."""
+    """Đọc bảng bằng chứng với kiểu dữ liệu gọn; parse ``Timestamp`` theo UTC."""
     columns = columns or DEFAULT_COLUMNS
     header = pd.read_csv(path, nrows=0).columns
     missing = [c for c in ("OrgId", "IncidentId", "Timestamp", "IncidentGrade") if c not in header]
     if missing:
-        raise ValueError(f"{path} lacks required GUIDE columns {missing}")
+        raise ValueError(f"{path} thiếu các cột GUIDE bắt buộc {missing}")
     cols = [c for c in columns if c in header]
     dtype = {
         "OrgId": "int64",
@@ -121,12 +121,12 @@ def build_incident_table(
     n_folds: int = 5,
     holdout_detector_frac: float = 0.0,
 ) -> pd.DataFrame:
-    """Aggregate evidence rows into one leakage-safe row per incident.
+    """Gộp các dòng bằng chứng thành một dòng an toàn về leakage cho mỗi incident.
 
-    ``holdout_detector_frac`` emulates a detector deployed after training
-    (drift scenario "new detector" of E4): incidents whose main detector is in
-    a random subset covering about that share of incidents are removed from
-    S1 and S2, so neither the scorer nor the history rates ever see them.
+    ``holdout_detector_frac`` mô phỏng một detector được triển khai sau khi huấn
+    luyện (kịch bản drift "detector mới" của E4): các incident có detector chính
+    thuộc một tập ngẫu nhiên chiếm khoảng tỷ lệ đó số incident bị bỏ khỏi S1 và S2,
+    để cả scorer lẫn các rate lịch sử không bao giờ thấy chúng.
     """
     ev = ev.dropna(subset=["IncidentGrade"]).copy()
     ev["inc"] = ev.groupby(KEY, sort=False).ngroup()
@@ -203,7 +203,7 @@ def build_incident_table(
 
 
 def _add_history_rates(inc: pd.DataFrame, pre: pd.DataFrame, strength: float, n_folds: int) -> None:
-    """Detector and tenant true-positive rates learned on S1 (out of fold for S1)."""
+    """Tỷ lệ true-positive của detector và tenant học trên S1 (out-of-fold cho S1)."""
     train = ((inc["phase"] == "S1") & ~inc["heldout"]).to_numpy()
     prior = float(inc.loc[train, "y"].mean()) if train.any() else 0.5
     fold = np.full(len(inc), -1)
@@ -223,7 +223,7 @@ def _add_history_rates(inc: pd.DataFrame, pre: pd.DataFrame, strength: float, n_
 
 
 def feature_columns(df: pd.DataFrame) -> list[str]:
-    """Numeric columns usable as model features (identifiers and labels excluded)."""
+    """Các cột số dùng được làm feature của mô hình (không gồm mã định danh và label)."""
     cols = []
     for c in df.columns:
         if c in NON_FEATURES or c in LEAKY_COLUMNS or c in VERDICT_LIKE:
@@ -239,7 +239,7 @@ def prepare_guide(
     nrows: int | None = None,
     **kwargs,
 ) -> Path:
-    """Read the GUIDE training CSV, build the incident table and save it with metadata."""
+    """Đọc file CSV huấn luyện của GUIDE, dựng bảng incident và lưu kèm metadata."""
     ev = read_guide(train_csv, nrows=nrows)
     inc = build_incident_table(ev, **kwargs)
     inc = inc.drop(columns=["t_dec"]).assign(t_first=lambda d: d["t_first"].astype(str))
@@ -262,18 +262,18 @@ def prepare_guide(
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Build the leakage-safe GUIDE incident table.")
-    ap.add_argument("--train", required=True, help="path to GUIDE_Train.csv")
+    ap = argparse.ArgumentParser(description="Dựng bảng incident của GUIDE an toàn về leakage.")
+    ap.add_argument("--train", required=True, help="đường dẫn tới GUIDE_Train.csv")
     ap.add_argument("--out", default="data/processed/guide_incidents.parquet")
-    ap.add_argument("--nrows", type=int, default=None, help="read only the first rows (smoke test)")
+    ap.add_argument("--nrows", type=int, default=None, help="chỉ đọc các dòng đầu (chạy thử)")
     ap.add_argument("--delta-minutes", type=float, default=15.0)
-    ap.add_argument("--bp-as-positive", action="store_true", help="count BenignPositive as positive")
+    ap.add_argument("--bp-as-positive", action="store_true", help="tính BenignPositive là dương")
     ap.add_argument("--heldout-frac", type=float, default=0.2)
     ap.add_argument(
         "--holdout-detector-frac",
         type=float,
         default=0.0,
-        help="share of incidents whose main detector is hidden from S1/S2 (E4)",
+        help="tỷ lệ incident có detector chính bị giấu khỏi S1/S2 (E4)",
     )
     ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args(argv)
@@ -287,7 +287,7 @@ def main(argv: list[str] | None = None) -> None:
         holdout_detector_frac=a.holdout_detector_frac,
         seed=a.seed,
     )
-    print(f"wrote {path}")
+    print(f"đã ghi {path}")
 
 
 if __name__ == "__main__":

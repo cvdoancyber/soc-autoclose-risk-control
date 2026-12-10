@@ -1,12 +1,12 @@
-"""AIT Alert Data Set (AIT-ADS): Wazuh and Suricata alerts from eight attack scenarios.
+"""AIT Alert Data Set (AIT-ADS): alert Wazuh và Suricata từ tám kịch bản tấn công.
 
-The data set (Zenodo record 8263181) provides alerts per scenario and tool.
-Labels are derived from attack time windows: prepare a CSV with columns
-``scenario,start,end`` (one row per attack step) from the data set's
-documentation and pass it as ``windows``. Each scenario is treated as a
-tenant, which allows leave-one-scenario-out evaluation.
+Bộ dữ liệu (Zenodo record 8263181) cung cấp alert theo từng kịch bản và công cụ.
+Label suy ra từ các khoảng thời gian tấn công: chuẩn bị một file CSV có các cột
+``scenario,start,end`` (mỗi dòng một bước tấn công) theo tài liệu của bộ dữ
+liệu và truyền vào ``windows``. Mỗi kịch bản được coi là một tenant, cho phép
+đánh giá leave-one-scenario-out.
 
-Expected layout (adapt ``pattern`` if the archive differs)::
+Cấu trúc thư mục cần có (sửa ``pattern`` nếu bản lưu trữ khác)::
 
     <root>/<scenario>/wazuh*.json[.gz]
     <root>/<scenario>/suricata*.json[.gz]
@@ -28,10 +28,10 @@ def load_aitads(
     pattern: str = "{tool}*.json*",
     holdout_scenario: str | None = None,
 ) -> pd.DataFrame:
-    """Load every scenario under ``root`` and label alerts by attack windows.
+    """Nạp mọi kịch bản dưới ``root`` và gán label cho alert theo khoảng thời gian tấn công.
 
-    With ``holdout_scenario`` the table is split leave-one-scenario-out: the
-    other scenarios train the scorer, the held-out one is replayed.
+    Với ``holdout_scenario``, bảng được chia leave-one-scenario-out: các kịch bản
+    khác dùng để huấn luyện scorer, kịch bản được giữ lại được phát lại.
     """
     root = Path(root)
     frames = []
@@ -44,7 +44,7 @@ def load_aitads(
             df["scenario"] = scenario_dir.name
             frames.append(df)
     if not frames:
-        raise FileNotFoundError(f"no alert files found under {root}")
+        raise FileNotFoundError(f"không tìm thấy file alert nào trong {root}")
     alerts = pd.concat(frames, ignore_index=True).sort_values("time", kind="mergesort")
     win = windows if isinstance(windows, pd.DataFrame) else pd.read_csv(windows)
     y = label_by_windows(alerts, win, key="scenario")

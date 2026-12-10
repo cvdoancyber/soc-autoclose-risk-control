@@ -1,25 +1,24 @@
-"""Tables and hypothesis tests from saved experiment results.
+"""Bảng và kiểm định giả thuyết từ các kết quả thực nghiệm đã lưu.
 
-For every result directory ``results/<exp>/<tag>/`` that holds the runs
-(``runs.parquet`` or ``runs.csv.gz``) and ``summary.csv`` this writes
-``report.md`` with
+Với mỗi thư mục kết quả ``results/<exp>/<tag>/`` có runs (``runs.parquet`` hoặc
+``runs.csv.gz``) và ``summary.csv``, module này ghi ``report.md`` gồm
 
-* a validity table: in-window violation frequency with its cluster-bootstrap
-  interval, the one-window-per-stream Clopper-Pearson upper bound and the
-  binomial p-value of "frequency <= delta", Holm-adjusted over the certified
-  methods of the experiment;
-* an automation table (relative to the oracle), audit rate, missed true
-  incidents and analyst load;
-* the paired comparisons listed under ``compare`` in the experiment file:
-  per-stream means of a metric for two arms, paired Wilcoxon signed-rank
-  test and a bootstrap interval for the median difference, Holm-adjusted
-  over the comparisons of the experiment;
-* the verdict of every pre-registered criterion listed under ``criteria``
-  (see ``evaluate_criteria``);
-* for drift experiments, the number of windows after the change point until
-  the deployment violation rate is back under ``delta``.
+* bảng tính hợp lệ: tần suất vi phạm trong window kèm khoảng cluster bootstrap,
+  cận trên Clopper-Pearson trên một window mỗi stream và p-value nhị thức của
+  "tần suất <= delta", hiệu chỉnh Holm trên các phương pháp có chứng nhận của
+  thực nghiệm;
+* bảng automation (so với oracle), audit rate, incident thật bị bỏ sót và tải
+  của analyst;
+* các so sánh theo cặp liệt kê dưới ``compare`` trong file thực nghiệm: trung
+  bình theo stream của một chỉ số cho hai nhánh, kiểm định Wilcoxon signed-rank
+  theo cặp và khoảng bootstrap cho trung vị của hiệu, hiệu chỉnh Holm trên các
+  so sánh của thực nghiệm;
+* kết luận cho từng tiêu chí đăng ký trước liệt kê dưới ``criteria`` (xem
+  ``evaluate_criteria``);
+* với thực nghiệm drift, số window sau điểm thay đổi đến khi tỷ lệ deployment
+  violation trở lại dưới ``delta``.
 
-Usage::
+Cách dùng::
 
     python -m autoclose.eval.report --results results --config-dir configs
 """
@@ -38,10 +37,13 @@ from ..data.io import load_table
 from .metrics import recovery_windows
 from .stats import binom_test_greater, cluster_bootstrap_ci, holm, paired_wilcoxon, simultaneous_cp_lower
 
+SUPPORTED, REJECTED, NOT_EVALUABLE = "ủng hộ", "bác bỏ", "chưa đánh giá được"
+"""Các kết luận có thể có của một tiêu chí đăng ký trước."""
+
 FNR_CLAIMS = ("p1", "p2", "p2_dr", "p3", "p4")
-"""Methods that certify the FNR; their in-window FNR violations are tested."""
+"""Các phương pháp chứng nhận FNR; kiểm định vi phạm FNR trong window của chúng."""
 FOR_CLAIMS = ("b3", "p1_for")
-"""Methods that certify the false-omission rate; their FOR violations are tested."""
+"""Các phương pháp chứng nhận false-omission rate; kiểm định vi phạm FOR của chúng."""
 
 
 def _fmt(x, nd: int = 3) -> str:
@@ -65,16 +67,16 @@ def factor_columns(summary: pd.DataFrame) -> list[str]:
 
 
 def validity_table(summary: pd.DataFrame, delta: float) -> pd.DataFrame:
-    """In-window violations.
+    """Vi phạm trong window.
 
-    ``p_binom`` is the one-sided binomial p-value of "violation frequency <=
-    delta" on one window per stream (FOR violations for FOR claims). For
-    methods with a claim it is also Holm-adjusted over those methods; for
-    baselines a small p-value shows a violation (H1).
+    ``p_binom`` là p-value nhị thức một phía của "tần suất vi phạm <= delta" trên
+    một window mỗi stream (vi phạm FOR với các bảo đảm về FOR). Với các phương pháp
+    có bảo đảm, nó còn được hiệu chỉnh Holm trên các phương pháp đó; với baseline,
+    p-value nhỏ cho thấy có vi phạm (H1).
     """
     factors = factor_columns(summary)
     method = summary["method"]
-    claim = np.where(method.isin(FNR_CLAIMS), "FNR", np.where(method.isin(FOR_CLAIMS), "FOR", "none"))
+    claim = np.where(method.isin(FNR_CLAIMS), "FNR", np.where(method.isin(FOR_CLAIMS), "FOR", "không"))
     out = summary[["method", *factors]].copy()
     out["claim"] = claim
     out["fnr_viol"] = summary["viol_in_rate"]
@@ -86,7 +88,7 @@ def validity_table(summary: pd.DataFrame, delta: float) -> pd.DataFrame:
         out["for_viol"] = summary["viol_for_in_rate"]
     p_for = summary["viol_for_in_p"] if "viol_for_in_p" in summary.columns else pd.Series(np.nan, index=summary.index)
     p = np.where(claim == "FOR", p_for, summary["viol_in_p"]).astype(float)
-    tested = (claim != "none") & np.isfinite(p)
+    tested = (claim != "không") & np.isfinite(p)
     adj = np.full(p.shape, np.nan)
     if tested.any():
         adj[tested] = holm(p[tested])
@@ -94,8 +96,8 @@ def validity_table(summary: pd.DataFrame, delta: float) -> pd.DataFrame:
     out["p_holm"] = adj
     out["verdict"] = np.where(
         tested,
-        np.where(adj < 0.05, "claim violated", "claim holds"),
-        np.where(p < 0.05, "violates delta", "violation not shown"),
+        np.where(adj < 0.05, "bảo đảm bị vi phạm", "bảo đảm giữ được"),
+        np.where(p < 0.05, "vi phạm delta", "chưa thấy vi phạm"),
     )
     out["fnr_viol_dep"] = summary["viol_dep_rate"]
     return out
@@ -105,14 +107,14 @@ def automation_table(summary: pd.DataFrame) -> pd.DataFrame:
     factors = factor_columns(summary)
     cols = {
         "rel_automation_mean": "auto/oracle",
-        "automation_mean": "auto-closed",
+        "automation_mean": "tỷ lệ auto-close",
         "audit_rate_mean": "audit rate",
-        "missed_per_1000_mean": "missed/1000",
-        "load_per_day_mean": "load/day",
+        "missed_per_1000_mean": "bỏ sót/1000",
+        "load_per_day_mean": "tải/ngày",
     }
     out = summary[["method", *factors, *cols]].rename(columns=cols)
     if "worst_group_viol_in_rate" in summary.columns:
-        out["worst-group viol"] = summary["worst_group_viol_in_rate"]
+        out["vi phạm nhóm xấu nhất"] = summary["worst_group_viol_in_rate"]
     return out
 
 
@@ -126,7 +128,7 @@ def _select(runs: pd.DataFrame, spec) -> tuple[pd.DataFrame, dict]:
 
 
 def paired_comparison(runs: pd.DataFrame, cmp: dict, factors: list[str]) -> pd.DataFrame:
-    """Per-stream paired test of ``metric`` between arms ``a`` and ``b``."""
+    """Kiểm định theo cặp trên từng stream cho ``metric`` giữa hai nhánh ``a`` và ``b``."""
     metric = cmp.get("metric", "rel_automation")
     data = runs
     for key, value in (cmp.get("where") or {}).items():
@@ -188,12 +190,12 @@ def drift_recovery(runs: pd.DataFrame, delta: float) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------
-# pre-registered criteria
+# tiêu chí đăng ký trước
 # --------------------------------------------------------------------------
 
 
 def _claim_counts(rows: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-    """One-window-per-stream violation counts of each row's own claim (FNR or FOR)."""
+    """Số vi phạm trên một window mỗi stream theo chính bảo đảm của từng dòng (FNR hoặc FOR)."""
     k = rows["viol_in_k"].to_numpy(dtype=float).copy()
     n = rows["viol_in_n"].to_numpy(dtype=float).copy()
     if "viol_for_in_k" in rows.columns:
@@ -204,7 +206,7 @@ def _claim_counts(rows: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 def _filter(df: pd.DataFrame, where: dict | None) -> pd.DataFrame:
-    """Rows matching ``where``; ``settings.x`` falls back to the recorded column ``x``."""
+    """Các dòng khớp ``where``; ``settings.x`` dùng cột đã ghi ``x`` nếu không có cột yếu tố."""
     for key, value in (where or {}).items():
         col = key if key in df.columns else key.split(".", 1)[-1]
         if col not in df.columns:
@@ -226,49 +228,48 @@ def criterion_baselines_violate(c: dict, summary: pd.DataFrame, delta: float, **
     for m in c["methods"]:
         rows = summary[summary["method"] == m]
         if rows.empty:
-            return "not evaluable", f"no results for {m}"
+            return NOT_EVALUABLE, f"không có kết quả cho {m}"
         p = np.array([binom_test_greater(int(k), int(n), delta) for k, n in zip(rows["viol_in_k"], rows["viol_in_n"])])
         shown = int((p < 0.05).sum())
         shown_most.append(shown > len(rows) / 2)
-        details.append(f"{m}: violation shown in {shown}/{len(rows)} configurations")
-    verdict = "rejected" if not any(shown_most) else "supported"
+        details.append(f"{m}: thấy vi phạm ở {shown}/{len(rows)} cấu hình")
+    verdict = REJECTED if not any(shown_most) else SUPPORTED
     return verdict, "; ".join(details)
 
 
 def criterion_simultaneous_validity(c: dict, summary: pd.DataFrame, delta: float, **_) -> tuple[str, str]:
     rows = summary[summary["method"].isin(c["methods"])]
     if rows.empty:
-        return "not evaluable", "no results"
+        return NOT_EVALUABLE, "không có kết quả"
     k, n = _claim_counts(rows)
     ok = n > 0
     lower = simultaneous_cp_lower(k[ok], n[ok], 0.95)
     worst = int(np.argmax(lower))
     label = _label(rows[ok].iloc[worst], factor_columns(summary))
-    verdict = "rejected" if (lower > delta).any() else "supported"
+    verdict = REJECTED if (lower > delta).any() else SUPPORTED
     return verdict, (
-        f"{int(ok.sum())} configurations; largest simultaneous lower bound {lower[worst]:.3f} "
-        f"({label}) vs delta {delta}"
+        f"{int(ok.sum())} cấu hình; cận dưới đồng thời lớn nhất {lower[worst]:.3f} ({label}) so với delta {delta}"
     )
 
 
 def criterion_automation_at_least(c: dict, runs: pd.DataFrame, **_) -> tuple[str, str]:
     part = _filter(runs[runs["method"] == c["method"]], c.get("where"))
     if part.empty:
-        return "not evaluable", f"no runs match {c.get('where')}"
+        return NOT_EVALUABLE, f"không có lần chạy nào khớp {c.get('where')}"
     per_stream = part.groupby("stream")["rel_automation"].mean()
     med, lo, hi = cluster_bootstrap_ci(per_stream.to_numpy(), per_stream.index.to_numpy(), stat=np.median)
-    verdict = "rejected" if med < c["min_ratio"] else "supported"
-    return verdict, f"median auto-closed share / oracle {med:.3f} (95% CI {lo:.3f}-{hi:.3f}) vs {c['min_ratio']}"
+    verdict = REJECTED if med < c["min_ratio"] else SUPPORTED
+    return verdict, f"trung vị tỷ lệ auto-close / oracle {med:.3f} (CI 95% {lo:.3f}-{hi:.3f}) so với {c['min_ratio']}"
 
 
 def budget_reductions(runs: pd.DataFrame, a: str, b: str, metric: str = "automation") -> pd.DataFrame:
-    """Audit savings of arm ``a`` over arm ``b`` at equal automation, per stream and budget of ``b``.
+    """Mức tiết kiệm audit của nhánh ``a`` so với nhánh ``b`` ở cùng automation, theo stream và budget của ``b``.
 
-    For every stream, the automation of ``b`` at budget ``x`` is matched on the
-    automation-versus-budget curve of ``a`` (made nondecreasing, linearly
-    interpolated); the reduction is ``1 - x_a / x``. Targets below the
-    lowest budget of ``a`` use that budget (a conservative saving); targets
-    that ``a`` never reaches are counted as no saving.
+    Với mỗi stream, automation của ``b`` ở budget ``x`` được đối chiếu trên đường
+    automation theo budget của ``a`` (làm cho không giảm, nội suy tuyến tính); mức
+    giảm là ``1 - x_a / x``. Mức cần đạt nằm dưới budget nhỏ nhất của ``a`` thì dùng
+    budget đó (tiết kiệm bảo thủ); mức mà ``a`` không bao giờ đạt được tính là không
+    tiết kiệm.
     """
     if "budget" not in runs.columns:
         return pd.DataFrame()
@@ -308,11 +309,11 @@ def criterion_budget_reduction(c: dict, runs: pd.DataFrame, **_) -> tuple[str, s
     b_rows = runs[runs["method"] == c["b"]]
     red = budget_reductions(pd.concat([a_rows, b_rows]), c["a"], c["b"])
     if red.empty:
-        return "not evaluable", "needs at least two audit budgets for both arms"
+        return NOT_EVALUABLE, "cần ít nhất hai audit budget cho cả hai nhánh"
     med, lo, hi = cluster_bootstrap_ci(red["reduction"].to_numpy(), red["stream"].to_numpy(), stat=np.median)
     rejected = med < c["min_reduction"] or lo <= 0.0
-    return ("rejected" if rejected else "supported"), (
-        f"median audit reduction of {c['a']} vs {c['b']} at equal automation {med:.3f} "
+    return (REJECTED if rejected else SUPPORTED), (
+        f"trung vị mức giảm audit của {c['a']} so với {c['b']} ở cùng automation {med:.3f} "
         f"(95% CI {lo:.3f}-{hi:.3f}) vs {c['min_reduction']}"
     )
 
@@ -322,32 +323,32 @@ def criterion_deployment_violation_at_most(c: dict, summary: pd.DataFrame, delta
     if col not in summary.columns:
         col = next((f for f in factor_columns(summary) if "drift" in f and "ramp" not in f), None)
     if col is None:
-        return "not evaluable", "no drift scenario column"
+        return NOT_EVALUABLE, "không có cột kịch bản drift"
     limit = float(c.get("multiplier", 2.0)) * delta
     details, exceeded = [], 0
     rows = summary[(summary["method"] == c["method"]) & summary[col].notna()]
     for scen, part in rows.groupby(col):
         over = int((part["viol_dep_rate"] > limit).sum())
         exceeded += over > len(part) / 2
-        details.append(f"{scen}: {over}/{len(part)} configurations above {limit:.2f}")
+        details.append(f"{scen}: {over}/{len(part)} cấu hình vượt {limit:.2f}")
     if not details:
-        return "not evaluable", f"no results for {c['method']}"
+        return NOT_EVALUABLE, f"không có kết quả cho {c['method']}"
     n_scen = len(details)
-    verdict = "rejected" if exceeded > n_scen / 2 else "supported"
+    verdict = REJECTED if exceeded > n_scen / 2 else SUPPORTED
     return verdict, "; ".join(details)
 
 
 def criterion_paired_significant(c: dict, runs: pd.DataFrame, summary: pd.DataFrame, **_) -> tuple[str, str]:
     table = paired_comparison(runs, c["compare"], factor_columns(summary))
     if table.empty:
-        return "not evaluable", "comparison has no paired streams"
+        return NOT_EVALUABLE, "phép so sánh không có stream ghép cặp"
     table["p_holm"] = holm(table["p"].to_numpy(dtype=float))
     better = (
         table["mean_a"] < table["mean_b"] if c.get("direction", "less") == "less" else table["mean_a"] > table["mean_b"]
     )
     hits = int(((table["p_holm"] < 0.05) & better).sum())
-    verdict = "supported" if hits > len(table) / 2 else "rejected"
-    return verdict, f"significant in the expected direction in {hits}/{len(table)} configurations (Holm, 5%)"
+    verdict = SUPPORTED if hits > len(table) / 2 else REJECTED
+    return verdict, f"có ý nghĩa theo chiều kỳ vọng ở {hits}/{len(table)} cấu hình (Holm, 5%)"
 
 
 CRITERIA = {
@@ -361,20 +362,20 @@ CRITERIA = {
 
 
 def evaluate_criteria(exp: dict, runs: pd.DataFrame, summary: pd.DataFrame, delta: float) -> pd.DataFrame:
-    """Verdict of every criterion of the experiment file ("supported", "rejected", "not evaluable")."""
+    """Kết luận cho từng tiêu chí trong file thực nghiệm ("ủng hộ", "bác bỏ", "chưa đánh giá được")."""
     rows = []
     for c in exp.get("criteria") or []:
         fn = CRITERIA.get(c.get("type"))
         if fn is None:
-            verdict, detail = "not evaluable", f"unknown criterion type {c.get('type')!r}"
+            verdict, detail = NOT_EVALUABLE, f"loại tiêu chí không hợp lệ {c.get('type')!r}"
         else:
             verdict, detail = fn(c, runs=runs, summary=summary, delta=delta)
         rows.append(
             {
-                "id": c.get("id", c.get("type")),
-                "verdict": verdict,
-                "detail": detail,
-                "rule": " ".join(str(c.get("rule", "")).split()),
+                "tiêu chí": c.get("id", c.get("type")),
+                "kết luận": verdict,
+                "chi tiết": detail,
+                "quy tắc": " ".join(str(c.get("rule", "")).split()),
             }
         )
     return pd.DataFrame(rows)
@@ -391,54 +392,54 @@ def report_directory(path: Path, exp: dict) -> str:
         "",
         str(exp.get("description", "")),
         "",
-        f"Streams: {meta['streams']}, seed: {meta['seed']}, delta: {delta}.",
+        f"Số stream: {meta['streams']}, seed: {meta['seed']}, delta: {delta}.",
         "",
     ]
     if exp.get("hypothesis"):
-        parts += ["**Hypothesis.** " + " ".join(str(exp["hypothesis"]).split()), ""]
+        parts += ["**Giả thuyết.** " + " ".join(str(exp["hypothesis"]).split()), ""]
     crit = evaluate_criteria(exp, runs, summary, delta)
     if not crit.empty:
         parts += [
-            "## Pre-registered criteria",
+            "## Tiêu chí đăng ký trước",
             "",
-            "Verdicts are computed from this run; quick runs are smoke tests, not evidence.",
+            "Kết luận tính từ lần chạy này; profile quick chỉ để kiểm tra chạy được, không phải bằng chứng.",
             "",
             markdown_table(crit),
             "",
         ]
-    parts += ["## Validity (in-window FNR <= beta)", "", markdown_table(validity_table(summary, delta)), ""]
-    parts += ["## Automation and workload", "", markdown_table(automation_table(summary)), ""]
+    parts += ["## Tính hợp lệ (FNR trong window <= beta)", "", markdown_table(validity_table(summary, delta)), ""]
+    parts += ["## Automation và khối lượng công việc", "", markdown_table(automation_table(summary)), ""]
     comps = [paired_comparison(runs, cmp, factors) for cmp in exp.get("compare") or []]
     comps = [c for c in comps if not c.empty]
     if comps:
         table = pd.concat(comps, ignore_index=True)
         table["p_holm"] = holm(table["p"].to_numpy(dtype=float))
-        parts += ["## Paired comparisons (Wilcoxon signed-rank over streams, Holm)", "", markdown_table(table, 4), ""]
+        parts += ["## So sánh theo cặp (Wilcoxon signed-rank trên các stream, Holm)", "", markdown_table(table, 4), ""]
     rec = drift_recovery(runs, delta)
     if not rec.empty:
-        parts += ["## Recovery after the change point", "", markdown_table(rec), ""]
+        parts += ["## Phục hồi sau điểm thay đổi", "", markdown_table(rec), ""]
     figs = sorted((path / "figures").glob("*.png")) if (path / "figures").exists() else []
     if figs:
-        parts += ["## Figures", ""] + [f"![{f.stem}](figures/{f.name})" for f in figs] + [""]
+        parts += ["## Hình", ""] + [f"![{f.stem}](figures/{f.name})" for f in figs] + [""]
     text = "\n".join(parts)
     (path / "report.md").write_text(text, encoding="utf-8")
     return text
 
 
 def main(argv: list[str] | None = None) -> None:
-    ap = argparse.ArgumentParser(description="Write report.md for every saved experiment result.")
+    ap = argparse.ArgumentParser(description="Ghi report.md cho mọi kết quả thực nghiệm đã lưu.")
     ap.add_argument("--results", default="results")
     ap.add_argument("--config-dir", default="configs")
     a = ap.parse_args(argv)
     root = Path(a.results)
-    index = ["# Results", ""]
+    index = ["# Kết quả", ""]
     for path in sorted(p.parent for p in root.glob("*/*/summary.csv")):
         exp_name = path.parent.name
         exp_file = Path(a.config_dir) / "experiments" / f"{exp_name}.yaml"
         exp = load_yaml(exp_file) if exp_file.exists() else {}
         report_directory(path, exp)
         index.append(f"- [{exp_name} / {path.name}]({path.relative_to(root).as_posix()}/report.md)")
-        print(f"wrote {path / 'report.md'}")
+        print(f"đã ghi {path / 'report.md'}")
     (root / "README.md").write_text("\n".join(index) + "\n", encoding="utf-8")
 
 

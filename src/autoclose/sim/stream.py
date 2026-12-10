@@ -1,4 +1,4 @@
-"""Incident streams: validation, replication and tenant groups."""
+"""Incident stream: kiểm tra, nhân bản và nhóm tenant."""
 
 from __future__ import annotations
 
@@ -10,28 +10,28 @@ PHASES = ("S1", "S2", "S3")
 
 
 def validate_stream(df: pd.DataFrame) -> None:
-    """Check the canonical columns of an incident stream.
+    """Kiểm tra các cột chuẩn của một incident stream.
 
-    ``t`` hours since the start, ``org`` tenant, ``phase`` in S1/S2/S3,
-    ``s`` score, ``m`` calibrated probability, ``y`` hidden label (0/1).
+    ``t`` số giờ từ lúc bắt đầu, ``org`` tenant, ``phase`` thuộc S1/S2/S3,
+    ``s`` score, ``m`` xác suất đã calibrate, ``y`` label ẩn (0/1).
     """
     missing = [c for c in REQUIRED_COLUMNS if c not in df.columns]
     if missing:
-        raise ValueError(f"stream is missing columns {missing}")
+        raise ValueError(f"stream thiếu các cột {missing}")
     if not set(pd.unique(df["phase"])) <= set(PHASES):
-        raise ValueError("phase must be one of S1, S2, S3")
+        raise ValueError("phase phải là một trong S1, S2, S3")
     if df[["s", "m"]].isna().any().any():
-        raise ValueError("scores and probabilities must not be missing")
+        raise ValueError("score và xác suất không được thiếu")
     if not df["y"].isin([0, 1]).all():
-        raise ValueError("labels must be 0 or 1")
+        raise ValueError("label phải là 0 hoặc 1")
 
 
 def add_common_random_numbers(df: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """Attach per-incident random draws shared by every method on the same stream.
+    """Gắn các lần rút ngẫu nhiên theo từng incident, dùng chung cho mọi phương pháp trên cùng stream.
 
-    ``u_audit`` decides audits (audited if ``u_audit < pi``) and ``z_delay``
-    drives the label delay. Sharing them makes comparisons between methods
-    paired.
+    ``u_audit`` quyết định audit (được audit nếu ``u_audit < pi``) và ``z_delay``
+    điều khiển label delay. Dùng chung chúng làm cho so sánh giữa các phương pháp
+    là theo cặp.
     """
     out = df.copy()
     out["u_audit"] = rng.random(len(out))
@@ -40,10 +40,10 @@ def add_common_random_numbers(df: pd.DataFrame, rng: np.random.Generator) -> pd.
 
 
 def org_bootstrap(df: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """Resample tenants with replacement, keeping each tenant's own timeline.
+    """Lấy mẫu lại tenant có hoàn lại, giữ nguyên dòng thời gian của từng tenant.
 
-    Used to create replicate streams from a single real dataset. Copies of
-    the same tenant get distinct identifiers.
+    Dùng để tạo replicate stream từ một bộ dữ liệu thật duy nhất. Các bản sao của
+    cùng một tenant nhận mã định danh khác nhau.
     """
     orgs = pd.unique(df["org"])
     picks = rng.choice(len(orgs), size=len(orgs), replace=True)
@@ -58,9 +58,9 @@ def org_bootstrap(df: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
 
 
 def volume_groups(history: pd.DataFrame, orgs: pd.Series, n_groups: int) -> np.ndarray:
-    """Assign tenants to ``n_groups`` groups by their incident volume in S1.
+    """Xếp tenant vào ``n_groups`` nhóm theo khối lượng incident trong S1.
 
-    Tenants never seen in S1 (new tenants) get their own group ``n_groups``.
+    Tenant chưa từng thấy trong S1 (tenant mới) có nhóm riêng ``n_groups``.
     """
     counts = history.loc[history["phase"] == "S1", "org"].value_counts()
     if counts.empty:

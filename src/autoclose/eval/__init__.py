@@ -1,4 +1,4 @@
-"""Metrics, statistical tests and figures."""
+"""Chỉ số, kiểm định thống kê và hình."""
 
 from .metrics import summarize
 from .stats import (

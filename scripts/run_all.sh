@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Run every experiment on synthetic streams, then on GUIDE if it has been
-# prepared, and write the reports.
+# Chạy mọi thực nghiệm trên stream tổng hợp, rồi trên GUIDE nếu đã chuẩn bị,
+# và sinh các báo cáo.
 #
-# Usage: scripts/run_all.sh [quick|full] [jobs]
+# Cách dùng: scripts/run_all.sh [quick|full] [số job]
 set -euo pipefail
 
 PROFILE="${1:-quick}"
@@ -19,7 +19,7 @@ if [[ -f "$TABLE" ]]; then
         python -m autoclose.experiments.run --exp "$e" --profile "$PROFILE" --jobs "$JOBS" --table "$TABLE"
     done
 else
-    echo "GUIDE not prepared: skipping real-data runs (see docs/data.md)"
+    echo "Chưa chuẩn bị GUIDE: bỏ qua các lần chạy trên dữ liệu thật (xem docs/data.md)"
 fi
 
 python -m autoclose.eval.report --results results

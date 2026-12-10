@@ -1,15 +1,15 @@
-"""SOC lab: label alerts from an attack execution log.
+"""SOC lab: gán label cho alert từ nhật ký thực thi tấn công.
 
-The lab (Wazuh or Security Onion with Sysmon, Zeek and Suricata; benign
-activity from SOCBED; scheduled attacks with Caldera or Atomic Red Team)
-produces two files:
+Lab (Wazuh hoặc Security Onion với Sysmon, Zeek và Suricata; hoạt động lành
+tính từ SOCBED; tấn công theo lịch với Caldera hoặc Atomic Red Team) tạo ra hai
+file:
 
-* alerts as JSON Lines (Wazuh preset by default);
-* an attack log CSV with columns ``time,host,technique`` written by the
-  attack scheduler.
+* alert dạng JSON Lines (mặc định theo preset Wazuh);
+* nhật ký tấn công dạng CSV với các cột ``time,host,technique`` do bộ lập lịch
+  tấn công ghi.
 
-An alert is labeled true when it fires on the attacked host within
-``[time - before, time + after]`` of an executed technique.
+Một alert được gán label thật khi nó xuất hiện trên máy bị tấn công trong
+khoảng ``[time - before, time + after]`` quanh một kỹ thuật đã thực thi.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def label_from_attack_log(
     before: pd.Timedelta = BEFORE,
     after: pd.Timedelta = AFTER,
 ) -> np.ndarray:
-    """1 for alerts on an attacked host close in time to an executed technique."""
+    """1 với alert trên máy bị tấn công và gần về thời gian với một kỹ thuật đã thực thi."""
     t = pd.to_datetime(alerts["time"], utc=True)
     host = alerts["host"].astype(str).to_numpy()
     log_t = pd.to_datetime(attack_log["time"], utc=True)
@@ -49,7 +49,7 @@ def load_lab(
     before_minutes: float = 1.0,
     after_minutes: float = 30.0,
 ) -> pd.DataFrame:
-    """Canonical alert table for the lab; each host is a tenant."""
+    """Bảng alert chuẩn cho lab; mỗi máy là một tenant."""
     alerts = load_jsonl(alert_files, fields or WAZUH_FIELDS, source="lab")
     log = attack_log if isinstance(attack_log, pd.DataFrame) else pd.read_csv(attack_log)
     y = label_from_attack_log(alerts, log, pd.Timedelta(minutes=before_minutes), pd.Timedelta(minutes=after_minutes))

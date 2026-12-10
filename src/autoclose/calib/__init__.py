@@ -1,4 +1,4 @@
-"""Threshold calibration with finite-sample risk control under selective labels."""
+"""Calibration threshold với kiểm soát rủi ro mẫu hữu hạn khi label bị chọn lọc."""
 
 from .aci import ACITarget
 from .bounds import BOUND_TESTS, bernstein_test, betting_test, hoeffding_test

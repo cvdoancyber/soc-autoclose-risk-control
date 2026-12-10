@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Build the incident tables from GUIDE and score them.
+# Dựng các bảng incident từ GUIDE và chấm điểm chúng.
 #
-#   1. incident table (one row per incident, evidence up to 15 minutes after
-#      the first alert, leakage rules of docs/data.md);
-#   2. the same with 20% of detectors held out of training (new-detector
-#      scenario of E4);
-#   3. scores s and calibrated probabilities m from the logistic, GBM and
-#      rule-based scorers (each table also gets the degraded-scorer columns
-#      used by the scorer drift of E4).
+#   1. bảng incident (mỗi incident một dòng, bằng chứng đến 15 phút sau alert
+#      đầu tiên, quy tắc chống leakage trong docs/data.md);
+#   2. bảng tương tự nhưng giữ lại 20% detector khỏi huấn luyện (kịch bản
+#      detector mới của E4);
+#   3. score s và xác suất đã calibrate m từ các scorer logistic, GBM và
+#      rule-based (mỗi bảng có thêm các cột của scorer suy giảm, dùng cho drift
+#      của scorer trong E4).
 #
-# With VARIANTS=1 it also builds the sensitivity tables of E6: BenignPositive
-# counted as positive, and decision times of 0 and 60 minutes.
+# Với VARIANTS=1, script dựng thêm các bảng phân tích độ nhạy cho E6:
+# BenignPositive tính là dương, và thời điểm quyết định 0 và 60 phút.
 #
-# Usage: scripts/prepare_guide.sh [raw directory, default data/raw/guide]
-# Add NROWS=200000 to try it on the first rows only.
+# Cách dùng: scripts/prepare_guide.sh [thư mục dữ liệu thô, mặc định data/raw/guide]
+# Thêm NROWS=200000 để thử trên các dòng đầu.
 set -euo pipefail
 
 RAW="${1:-data/raw/guide}"
@@ -22,13 +22,13 @@ EXTRA=()
 if [[ -n "${NROWS:-}" ]]; then EXTRA=(--nrows "$NROWS"); fi
 mkdir -p "$OUT"
 
-prepare() {  # prepare <name> [options for autoclose.data.guide]
+prepare() {  # prepare <tên> [tùy chọn cho autoclose.data.guide]
     local name="$1"
     shift
     python -m autoclose.data.guide --train "$RAW/GUIDE_Train.csv" --out "$OUT/${name}.parquet" "$@" "${EXTRA[@]}"
 }
 
-score() {  # score <table name> <scorer>
+score() {  # score <tên bảng> <scorer>
     python -m autoclose.scorers.train --table "$OUT/$1.parquet" --scorer "$2" --out "$OUT/${1/incidents/scored}_$2.parquet"
 }
 

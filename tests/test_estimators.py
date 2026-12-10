@@ -24,11 +24,11 @@ def test_ht_equals_full_labels_when_everything_is_observed(rng):
 
 @pytest.mark.parametrize("estimator", ["ht", "dr"])
 def test_proxies_are_unbiased_given_covariates_and_labels(rng, estimator):
-    """M1: averaging over the audit lottery recovers E[Y (1{s<=tau} - beta)] exactly."""
+    """M1: lấy trung bình qua audit lottery khôi phục chính xác E[Y (1{s<=tau} - beta)]."""
     n, q, tau, beta = 4000, 0.05, 0.5, 0.05
     s = rng.random(n)
     y = (rng.random(n) < 0.3).astype(float)
-    m = np.full(n, 0.9)  # deliberately wrong model: DR must stay unbiased
+    m = np.full(n, 0.9)  # cố ý dùng mô hình sai: DR vẫn phải không chệch
     closed = s <= 0.6
     p = np.where(closed, q, 1.0)
     target = np.mean(y * ((s <= tau) - beta))
@@ -63,7 +63,7 @@ def test_terms_stay_inside_their_declared_range(rng, estimator, risk, level):
         assert z.min() >= lo - 1e-9 and z.max() <= hi + 1e-9
         w, c = to_unit_interval(z, lo, hi)
         assert 0 <= c <= 1
-        # mean(w) - c has the sign of mean(z): the constraint is preserved
+        # mean(w) - c cùng dấu với mean(z): ràng buộc được giữ nguyên
         np.testing.assert_allclose(w.mean() - c, z.mean() / (hi - lo), atol=1e-12)
 
 
@@ -89,13 +89,13 @@ def test_fnr_empirical_counts_ties_as_closed():
 
 
 def test_calibration_set_refuses_visible_hidden_labels():
-    with pytest.raises(ValueError, match="unobserved"):
+    with pytest.raises(ValueError, match="chưa được quan sát"):
         CalibrationSet(s=[0.1, 0.9], y=[1.0, 0.0], observed=[False, True], p=[0.05, 1.0])
-    with pytest.raises(ValueError, match="no label"):
+    with pytest.raises(ValueError, match="không có label"):
         CalibrationSet(s=[0.1], y=[np.nan], observed=[True], p=[1.0])
     with pytest.raises(ValueError, match="propensities"):
         CalibrationSet(s=[0.1], y=[np.nan], observed=[False], p=[1.5])
     with pytest.raises(ValueError, match="propensity 0"):
         CalibrationSet(s=[0.1], y=[1.0], observed=[True], p=[0.0])
-    # a closed incident that could never be audited (no audit budget) is allowed
+    # incident bị đóng không bao giờ có thể được audit (không có audit budget) vẫn được chấp nhận
     assert CalibrationSet(s=[0.1], y=[np.nan], observed=[False], p=[0.0]).n == 1

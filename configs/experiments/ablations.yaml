@@ -1,20 +1,20 @@
 name: ablations
-description: one factor at a time around the main configuration (plan section 8.4)
+description: thay đổi từng yếu tố một quanh cấu hình chính (mục 8.4 của kế hoạch)
 hypothesis: >
-  No hypothesis: sensitivity of validity and automation of P1 to the
-  estimator, the grid size, the window length, the calibration memory, the
-  warm-up audit rate, delta and the score quality. A poor scorer must not
-  break validity, only reduce automation (a check of M2).
-# Bounds are compared in E2. The decision time and the BenignPositive label
-# are data-preparation factors on GUIDE (see docs/data.md).
+  Không có giả thuyết: đo độ nhạy của tính hợp lệ và automation của P1 theo
+  estimator, kích thước grid, độ dài window, bộ nhớ calibration, audit rate ở
+  warm-up, delta và chất lượng score. Scorer kém không được làm mất tính hợp
+  lệ, chỉ được làm giảm automation (một kiểm tra của M2).
+# Các bound được so sánh trong E2. Thời điểm quyết định và label BenignPositive
+# là các yếu tố ở bước chuẩn bị dữ liệu GUIDE (xem docs/data.md).
 
 methods: [p1]
 
 criteria:
-  - id: M2 check
+  - id: Kiểm tra M2
     type: simultaneous_validity
     methods: [p1]
-    rule: Rejected if any configuration has a violation frequency above delta.
+    rule: Bác bỏ nếu có cấu hình nào có tần suất vi phạm lớn hơn delta.
 
 grid:
   quick:

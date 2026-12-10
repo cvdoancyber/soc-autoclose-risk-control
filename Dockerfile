@@ -1,7 +1,7 @@
-# Reproducible environment for the experiments.
+# Môi trường tái lập cho các thực nghiệm.
 #
 #   docker build -t soc-autoclose-risk-control .
-#   docker run --rm -v "$PWD/results:/work/results" soc-autoclose-risk-control            # quick E1-E7
+#   docker run --rm -v "$PWD/results:/work/results" soc-autoclose-risk-control            # E1-E7, profile quick
 #   docker run --rm -v "$PWD/results:/work/results" soc-autoclose-risk-control \
 #       python -m autoclose.experiments.run --exp e3 --profile full --jobs 8
 FROM python:3.11-slim

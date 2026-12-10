@@ -16,9 +16,9 @@ from .conftest import draw_incidents
 
 def test_aci_only_tightens_and_respects_the_floor():
     aci = ACITarget(beta=0.05, gamma=0.5, beta_min=0.01)
-    assert aci.update(0.20) == pytest.approx(0.01)  # big miss: clamp at the floor
-    assert aci.update(0.0) == pytest.approx(0.035)  # recovers towards beta ...
-    assert aci.update(0.0) == pytest.approx(0.05)  # ... but never exceeds it
+    assert aci.update(0.20) == pytest.approx(0.01)  # trượt lớn: kẹp tại floor
+    assert aci.update(0.0) == pytest.approx(0.035)  # phục hồi dần về beta ...
+    assert aci.update(0.0) == pytest.approx(0.05)  # ... nhưng không bao giờ vượt quá
     assert aci.update(np.nan) == pytest.approx(0.05)
     with pytest.raises(ValueError):
         ACITarget(beta=0.05, beta_min=0.1)

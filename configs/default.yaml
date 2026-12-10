@@ -1,20 +1,21 @@
-# Defaults shared by every experiment. Experiment files in configs/experiments/
-# override these values; command-line overrides (--set key=value) come last.
+# Giá trị mặc định dùng chung cho mọi thực nghiệm. Các file trong
+# configs/experiments/ ghi đè các giá trị này; ghi đè từ dòng lệnh
+# (--set key=value) được áp dụng sau cùng.
 
 settings:
-  beta: 0.05            # target false-negative rate among true incidents (auto-closed share)
-  delta: 0.10           # allowed failure probability of the certificate
-  window_hours: 24      # recalibration period W
-  k_windows: 3          # calibration data: the last K matured windows
-  budget: 0.02          # audit rate among auto-closed incidents (analyst capacity)
-  pi_min: 0.01          # lowest audit probability of the active design ...
-  pi_min_ratio: 0.5     # ... set to pi_min_ratio * budget when the budget is positive
-  q0: 0.05              # audit rate during the warm-up phase S2
-  grid_size: 200        # candidate thresholds (score quantiles)
-  for_level: null       # FOR level of B3 / P1-FOR; null = historical FOR of B0 on S1
-  capacity_rate: null   # analyst capacity (incidents per window) for the backlog metric
-  eval_groups: null     # tenant volume groups for worst-group metrics (E5)
-  delays:               # label delays (log-normal, hours), truncated at the maturity horizon
+  beta: 0.05            # target false-negative rate trong số incident thật (tỷ lệ bị auto-close)
+  delta: 0.10           # xác suất cho phép chứng nhận sai
+  window_hours: 24      # chu kỳ recalibration W
+  k_windows: 3          # dữ liệu calibration: K window matured gần nhất
+  budget: 0.02          # audit rate trong số incident bị auto-close (năng lực analyst)
+  pi_min: 0.01          # xác suất audit thấp nhất của design chủ động ...
+  pi_min_ratio: 0.5     # ... đặt bằng pi_min_ratio * budget khi budget dương
+  q0: 0.05              # audit rate trong giai đoạn warm-up S2
+  grid_size: 200        # số threshold ứng viên (phân vị của score)
+  for_level: null       # mức FOR của B3 / P1-FOR; null = FOR lịch sử của B0 trên S1
+  capacity_rate: null   # năng lực analyst (incident mỗi window) cho chỉ số backlog
+  eval_groups: null     # số nhóm tenant theo khối lượng cho chỉ số nhóm xấu nhất (E5)
+  delays:               # label delay (log-normal, giờ), cắt tại mốc maturity
     escalated_median_h: 2
     escalated_sigma: 0.5
     audited_median_h: 8
@@ -22,9 +23,9 @@ settings:
     maturity_quantile: 0.99
 
 data:
-  source: synthetic     # synthetic | table (set automatically by --table)
+  source: synthetic     # synthetic | table (tự đặt khi dùng --table)
   synthetic:
-    hours: 336          # two weeks: S1 / S2 / S3 = 40% / 10% / 50%
+    hours: 336          # hai tuần: S1 / S2 / S3 = 40% / 10% / 50%
     rate_per_hour: 500
     diurnal_amplitude: 0.3
     n_orgs: 60
@@ -33,19 +34,19 @@ data:
     org_logit_sd: 0.6
     pos_score: [4.0, 1.5]
     neg_score: [1.5, 4.0]
-  # table data only
-  heldout: exclude      # exclude | new_tenants (held-out tenants join in S3)
-  bootstrap: true       # resample tenants for each replicate stream
-  extend: 1             # >1 appends bootstrap copies of S3 (longer evaluation, E6)
-  drift: null           # e.g. {type: prevalence, at: 0.3, factor: 2.0} or {type: scorer, at: 0.3, q: 0.3}
+  # chỉ dùng cho dữ liệu dạng bảng
+  heldout: exclude      # exclude | new_tenants (tenant giữ lại gia nhập ở S3)
+  bootstrap: true       # lấy mẫu lại tenant cho mỗi replicate stream
+  extend: 1             # >1: nối thêm các bản bootstrap của S3 (đánh giá dài hơn, E6)
+  drift: null           # ví dụ {type: prevalence, at: 0.3, factor: 2.0} hoặc {type: scorer, at: 0.3, q: 1.0}
 
 run:
   seed: 2026
   streams:
     quick: 10
     full: 200
-    main: 500           # main configuration (grid "main", or the defaults)
-  quick_overrides:      # applied with --profile quick (smoke tests, laptops)
+    main: 500           # cấu hình chính (grid "main", hoặc giá trị mặc định)
+  quick_overrides:      # áp dụng với --profile quick (kiểm tra nhanh, máy cá nhân)
     settings:
       grid_size: 100
     data:

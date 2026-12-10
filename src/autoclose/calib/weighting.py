@@ -1,4 +1,4 @@
-"""Density-ratio weights for covariate shift between tenants."""
+"""Density-ratio weights cho covariate shift giữa các tenant."""
 
 from __future__ import annotations
 
@@ -11,11 +11,11 @@ def density_ratio_weights(
     w_max: float = 20.0,
     C: float = 1.0,
 ) -> np.ndarray:
-    """Estimate ``w(x) = dP_target / dP_source`` at the source points.
+    """Ước lượng ``w(x) = dP_target / dP_source`` tại các điểm của source.
 
-    A logistic domain classifier separates source from target covariates; the
-    odds, rescaled by the sample sizes, estimate the density ratio. Weights are
-    clipped to ``[0, w_max]`` so that weighted terms stay bounded.
+    Một domain classifier logistic tách covariate của source và target; odds, sau
+    khi hiệu chỉnh theo cỡ mẫu, ước lượng density ratio. Trọng số được cắt về
+    ``[0, w_max]`` để các số hạng có trọng số vẫn bị chặn.
     """
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline

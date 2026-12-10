@@ -1,13 +1,12 @@
 name: e5
-description: heterogeneous and new tenants (RQ4)
+description: tenant khác nhau và tenant mới (RQ4)
 hypothesis: >
-  H4b. Mondrian calibration per tenant group (P4) lowers the violation
-  frequency of the worst group compared with pooled calibration (P1).
-# Every method is evaluated on the same tenant groups: volume quartiles on
-# history plus one group of tenants that only appear in S3 (held-out tenants
-# on GUIDE). Each group is certified at delta / G with its own labeled
-# positives, so the audit budget and the calibration memory are larger than in
-# E1.
+  H4b. Mondrian calibration theo nhóm tenant (P4) giảm tần suất vi phạm ở nhóm
+  xấu nhất so với calibration gộp (P1).
+# Mọi phương pháp được đánh giá trên cùng các nhóm tenant: các tứ phân vị khối
+# lượng trong lịch sử cộng một nhóm tenant chỉ xuất hiện ở S3 (tenant giữ lại
+# trên GUIDE). Mỗi nhóm được chứng nhận ở mức delta / G bằng các incident dương
+# có label của riêng nó, nên audit budget và bộ nhớ calibration lớn hơn E1.
 
 methods: [p1, p4]
 
@@ -28,8 +27,8 @@ criteria:
     compare: {a: p4, b: p1, metric: worst_group_viol_in}
     direction: less
     rule: >
-      Rejected if the difference in worst-group violations is not significant
-      (Wilcoxon signed-rank over streams, Holm, 5%).
+      Bác bỏ nếu khác biệt về vi phạm ở nhóm xấu nhất không có ý nghĩa
+      (Wilcoxon signed-rank trên các stream, Holm, 5%).
 
 grid:
   quick:
@@ -42,7 +41,7 @@ grid:
     method.n_groups@p4: [4]
     method.weighting@p4: [false, true]
 
-table_grid:             # held-out tenants join in S3 as new tenants
+table_grid:             # tenant giữ lại gia nhập ở S3 như tenant mới
   quick:
     data.heldout: [new_tenants]
     method.n_groups@p4: [4]

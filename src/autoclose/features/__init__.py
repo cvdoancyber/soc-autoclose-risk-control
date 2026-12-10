@@ -1,4 +1,4 @@
-"""Time-constrained feature helpers shared by the data pipelines."""
+"""Các hàm tạo feature có ràng buộc thời gian, dùng chung cho các pipeline dữ liệu."""
 
 from .temporal import (
     as_seconds,

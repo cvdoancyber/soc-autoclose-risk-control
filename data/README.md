@@ -1,11 +1,11 @@
 # data/
 
-Local data, ignored by git.
+Dữ liệu cục bộ, được git bỏ qua.
 
-* `raw/guide/`: GUIDE CSV files from Kaggle (`scripts/download_guide.sh`).
-* `raw/ait-ads/`, `raw/lab/`, ...: alert-level sources for E7.
-* `processed/`: canonical tables built by `scripts/prepare_guide.sh` and
-  `python -m autoclose.data.prepare_alerts`, with their `_meta.json` and
-  scorer `_report.json` files.
+* `raw/guide/`: các file CSV của GUIDE tải từ Kaggle (`scripts/download_guide.sh`).
+* `raw/ait-ads/`, `raw/lab/`, ...: các nguồn dữ liệu cấp alert cho E7.
+* `processed/`: các bảng chuẩn do `scripts/prepare_guide.sh` và
+  `python -m autoclose.data.prepare_alerts` tạo ra, kèm file `_meta.json` và
+  file `_report.json` của scorer.
 
-See `docs/data.md`.
+Xem `docs/data.md`.

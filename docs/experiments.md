@@ -1,166 +1,165 @@
-# Experiments
+# Thực nghiệm
 
-Seven experiments test the hypotheses of the thesis; an eighth set of runs
-gives one-factor-at-a-time ablations. Each experiment is one YAML file in
-`configs/experiments/`, which lists the methods, the factor grid of each
-profile, the pre-registered criteria and the paired comparisons. Everything is
-run from scripts and configuration files, never from notebooks.
+Bảy thực nghiệm kiểm tra các giả thuyết của luận văn; thêm một bộ chạy
+ablation thay đổi từng yếu tố một. Mỗi thực nghiệm là một file YAML trong
+`configs/experiments/`, liệt kê các phương pháp, grid yếu tố của từng profile,
+các tiêu chí đăng ký trước và các so sánh theo cặp. Mọi thứ chạy từ script và
+file cấu hình, không chạy từ notebook.
 
-## Common protocol
+## Giao thức chung
 
-* **Replicate streams.** Synthetic streams are drawn with their own seed
-  (`seed + stream`). Real tables are resampled by tenant (bootstrap of
-  organisations, each keeping its own timeline). Every method sees the same
-  streams and the same common random numbers for the audit lottery and the
-  label delays, so methods are compared in pairs.
-* **Phases.** History S1 (first 40% in time) trains the scorer and fixes the
-  historical threshold B0; warm-up S2 (next 10%) runs B0 with uniform audits
-  at $q_0 = 5\%$; evaluation S3 (last 50%) is the closed loop, in windows of
-  24 hours by default.
-* **Defaults** (`configs/default.yaml`): $\beta = 0.05$, $\delta = 0.10$,
-  $K = 3$ windows of calibration memory, audit budget $b = 2\%$ of auto-closed
-  incidents, $\pi_{\min} = b/2$, escalation delay log-normal with median 2 h,
-  audit delay median 8 h ($\sigma = 0.5$), maturity $L_{\max}$ = 99th
-  percentile of the slower delay (about 26 h), 200 grid points.
-* **Profiles.** `quick`: 10 streams of 10 days at 300 incidents per hour and a
-  reduced grid, a smoke test; `full`: the full factor grid, 200 streams;
-  `main`: the main configuration only, 500 streams.
+* **Replicate stream.** Stream tổng hợp được sinh với seed riêng
+  (`seed + stream`). Bảng dữ liệu thật được lấy mẫu lại theo tenant
+  (bootstrap tổ chức, mỗi tổ chức giữ nguyên dòng thời gian của mình). Mọi
+  phương pháp thấy cùng các stream và cùng common random numbers cho audit
+  lottery và label delay, nên các phương pháp được so sánh theo cặp.
+* **Các giai đoạn.** Lịch sử S1 (40% đầu theo thời gian) dùng để huấn luyện
+  scorer và cố định threshold lịch sử B0; warm-up S2 (10% kế tiếp) chạy B0 với
+  audit đồng đều ở $q_0 = 5\%$; đánh giá S3 (50% cuối) là closed loop, chia
+  thành các window 24 giờ theo mặc định.
+* **Giá trị mặc định** (`configs/default.yaml`): $\beta = 0.05$,
+  $\delta = 0.10$, bộ nhớ calibration $K = 3$ window, audit budget $b = 2\%$
+  số incident bị auto-close, $\pi_{\min} = b/2$, độ trễ khi escalate có phân
+  phối log-normal trung vị 2 giờ, độ trễ audit trung vị 8 giờ ($\sigma = 0.5$),
+  maturity $L_{\max}$ = phân vị 99% của độ trễ chậm hơn (khoảng 26 giờ), grid
+  200 điểm.
+* **Profile.** `quick`: 10 stream dài 10 ngày, 300 incident mỗi giờ, grid rút
+  gọn, chỉ để kiểm tra chạy được; `full`: grid yếu tố đầy đủ, 200 stream;
+  `main`: chỉ cấu hình chính, 500 stream.
 
-## Metrics (per window, `sim/runner.py`)
+## Chỉ số (theo window, `sim/runner.py`)
 
-| Column | Meaning |
+| Cột | Ý nghĩa |
 |---|---|
-| `viol_in` | the FNR of the chosen threshold on the calibration population exceeds $\beta$ (the event bounded by M2); exact on synthetic data, on all hidden labels otherwise |
-| `viol_dep` | the same on the next window, where the threshold is applied (effect of drift) |
-| `viol_for_in` | FOR violation for methods that certify the FOR (B3, P1-FOR) |
-| `automation`, `rel_automation` | auto-closed share, and its ratio to the oracle of the window |
-| `audit_rate` | audited share of auto-closed incidents |
-| `missed_per_1000` | true incidents auto-closed and not audited, per 1,000 incidents |
-| `load_per_day` | escalations plus audits per day |
-| `worst_group_viol_in` | in-window violation in the worst tenant group (shared evaluation groups) |
-| `fnr_hajek_in` | design-based estimate of the FNR of the chosen threshold (reporting) |
-| `after_drift`, `backlog` | window after a change point; analyst backlog when a capacity is set |
+| `viol_in` | FNR của threshold đã chọn trên tổng thể calibration vượt $\beta$ (sự kiện M2 chặn); chính xác trên dữ liệu tổng hợp, tính trên mọi label ẩn với dữ liệu khác |
+| `viol_dep` | như trên nhưng trên window kế tiếp, nơi threshold được áp dụng (tác động của drift) |
+| `viol_for_in` | vi phạm FOR với các phương pháp chứng nhận FOR (B3, P1-FOR) |
+| `automation`, `rel_automation` | tỷ lệ bị auto-close, và tỷ số so với oracle của window |
+| `audit_rate` | tỷ lệ incident bị auto-close được audit |
+| `missed_per_1000` | incident thật bị auto-close và không được audit, trên 1.000 incident |
+| `load_per_day` | số escalate cộng số audit mỗi ngày |
+| `worst_group_viol_in` | vi phạm trong window ở nhóm tenant xấu nhất (nhóm đánh giá dùng chung) |
+| `fnr_hajek_in` | ước lượng theo thiết kế của FNR của threshold đã chọn (để báo cáo) |
+| `after_drift`, `backlog` | window sau điểm thay đổi; backlog của analyst khi có đặt capacity |
 
-## Statistics (`eval/stats.py`, `eval/metrics.py`, `eval/report.py`)
+## Thống kê (`eval/stats.py`, `eval/metrics.py`, `eval/report.py`)
 
-* **Validity.** Windows of one stream are dependent, so violations are
-  counted on one window per stream, drawn at random from the stream index and
-  the seed before looking at results. A one-sided binomial test of
-  "frequency $\le \delta$" shows violations of the baselines (H1). For methods
-  that claim a guarantee, the lower Clopper-Pearson bound at 95% confidence,
-  simultaneous over all configurations of the experiment (Bonferroni), is
-  compared with $\delta$ (H2a, H4c). Frequencies over all windows get a cluster
-  bootstrap interval over streams.
-* **Efficiency.** Paired differences between two methods on the same stream;
-  Wilcoxon signed-rank test, bootstrap 95% interval for the median difference,
-  Holm's correction within each experiment.
-* **Audit savings (H3).** For every stream, the automation reached by P1 at
-  each budget is matched on P2's automation-versus-budget curve (made
-  nondecreasing and interpolated); the saving is $1 - b_{P2}/b_{P1}$. The median
-  over streams and budgets gets a cluster bootstrap interval.
-* **Recovery after drift.** Windows from the change point until the
-  deployment violation frequency is back under $\delta$ after having exceeded
-  it.
+* **Tính hợp lệ.** Các window trong cùng một stream phụ thuộc nhau, nên vi
+  phạm được đếm trên một window mỗi stream, chọn ngẫu nhiên từ chỉ số stream và
+  seed trước khi xem kết quả. Kiểm định nhị thức một phía cho "tần suất
+  $\le \delta$" dùng để chỉ ra vi phạm của baseline (H1). Với các phương pháp
+  có bảo đảm, cận dưới Clopper-Pearson ở độ tin cậy 95%, đồng thời cho mọi cấu
+  hình của thực nghiệm (Bonferroni), được so với $\delta$ (H2a, H4c). Tần suất
+  trên mọi window có khoảng tin cậy cluster bootstrap theo stream.
+* **Hiệu quả.** Hiệu theo cặp giữa hai phương pháp trên cùng stream; kiểm
+  định Wilcoxon signed-rank, khoảng bootstrap 95% cho trung vị của hiệu, hiệu
+  chỉnh Holm trong mỗi thực nghiệm.
+* **Tiết kiệm audit (H3).** Với mỗi stream, mức automation P1 đạt được ở mỗi
+  budget được đối chiếu trên đường automation theo budget của P2 (làm cho không
+  giảm rồi nội suy); mức tiết kiệm là $1 - b_{P2}/b_{P1}$. Trung vị trên các
+  stream và budget có khoảng tin cậy cluster bootstrap.
+* **Phục hồi sau drift.** Số window từ điểm thay đổi đến khi tần suất
+  deployment violation trở lại dưới $\delta$ sau khi đã vượt.
 
-`python -m autoclose.eval.report` writes `report.md` next to each result with
-the validity and automation tables, the paired comparisons, the recovery table
-and the verdict of each criterion ("supported", "rejected", "not evaluable").
-Verdicts from quick runs are smoke tests, not evidence.
+`python -m autoclose.eval.report` ghi `report.md` cạnh mỗi kết quả, gồm bảng
+tính hợp lệ và automation, các so sánh theo cặp, bảng phục hồi và kết luận cho
+từng tiêu chí ("ủng hộ", "bác bỏ", "chưa đánh giá được"). Kết luận từ profile
+`quick` chỉ để kiểm tra chạy được, không phải bằng chứng.
 
-## Pre-registration
+## Đăng ký trước
 
-The hypotheses, the rejection rules, the main configuration and the primary
-metrics are fixed before the main runs. The thresholds 50% of oracle (H2b),
-30% savings (H3) and $2\delta$ (H4a) are starting values, to be fixed after
-the data audit and before running the full profile. Every configuration that
-was run is reported; failed configurations go to an appendix.
+Giả thuyết, quy tắc bác bỏ, cấu hình chính và các chỉ số chính được cố định
+trước khi chạy chính thức. Các ngưỡng 50% oracle (H2b), tiết kiệm 30% (H3) và
+$2\delta$ (H4a) là giá trị khởi điểm, chốt lại sau khi kiểm toán dữ liệu và
+trước khi chạy profile `full`. Mọi cấu hình đã chạy đều được báo cáo; cấu hình
+thất bại đưa vào phụ lục.
 
-## The experiments
+## Các thực nghiệm
 
-### E1: naive recalibration (H1)
+### E1: recalibration ngây thơ (H1)
 
-Recalibrating from observed labels without weights loses the auto-closed true
-incidents, so B1 and B2 should violate clearly, more so with fewer audits.
-Methods B0, B1, B2, P1 and the oracle; factors $\beta \in \{0.01, 0.02, 0.05,
-0.10\}$, audit rate $\in \{0, 0.5\%, 1\%, 2\%\}$, window $\in \{6, 12, 24\}$ h.
-Rejected if the binomial test fails to show violations for both B1 and B2 in
-most configurations. P1 at budget 0 illustrates M3: nothing can be certified.
+Recalibration từ label quan sát được mà không đánh trọng số làm mất các
+incident thật bị auto-close, nên B1 và B2 được kỳ vọng vi phạm rõ rệt, càng
+nặng khi có ít audit. Phương pháp B0, B1, B2, P1 và oracle; yếu tố
+$\beta \in \{0.01, 0.02, 0.05, 0.10\}$, audit rate $\in \{0, 0.5\%, 1\%, 2\%\}$,
+window $\in \{6, 12, 24\}$ giờ. Bác bỏ nếu kiểm định nhị thức không cho thấy
+vi phạm của cả B1 và B2 ở đa số cấu hình. P1 với budget 0 minh họa M3: không
+chứng nhận được gì.
 
-### E2: validity and efficiency (H2a, H2b)
+### E2: tính hợp lệ và hiệu quả (H2a, H2b)
 
-P1 must stay valid everywhere; at $\beta = 0.05$ and 2% audits it should
-auto-close at least half of what the oracle closes. Bounds: Hoeffding,
-empirical Bernstein, betting. B3 (audit samples only, FOR certificate) is
-compared with P1-FOR on the risk B3 controls. H2a is rejected if the
-simultaneous lower bound exceeds $\delta$ in any configuration; H2b if the
-median automation ratio is below 50% (then reported as a negative efficiency
-result together with the risk-volume-budget frontier).
+P1 phải hợp lệ ở mọi nơi; ở $\beta = 0.05$ và audit 2%, nó phải auto-close được
+ít nhất một nửa so với oracle. Các bound: Hoeffding, empirical Bernstein,
+betting. B3 (chỉ dùng mẫu audit, chứng nhận FOR) được so với P1-FOR trên chính
+loại rủi ro mà B3 kiểm soát. H2a bị bác bỏ nếu cận dưới đồng thời vượt
+$\delta$ ở bất kỳ cấu hình nào; H2b bị bác bỏ nếu trung vị tỷ số automation
+dưới 50% (khi đó báo cáo như một kết quả âm về hiệu quả, kèm đường biên rủi
+ro–khối lượng–budget).
 
-### E3: active audits (H3)
+### E3: audit chủ động (H3)
 
-Neyman audits (P2) and the doubly robust proxy (P2-DR) against uniform audits
-at budgets $\{0.5\%, 1\%, 2\%, 5\%\}$, for three scorer qualities (synthetic)
-or three scorers (logistic, gradient boosting, rule-based on GUIDE). The full
-grid also varies $\pi_{\min}/b \in \{0.25, 0.5, 0.75\}$, the floor that the
-active design trades for variance (see `docs/method.md`, section 8). Rejected
-if the median audit saving at equal automation is below 30% or its interval
-contains 0.
+Audit Neyman (P2) và proxy doubly robust (P2-DR) so với audit đồng đều ở các
+budget $\{0.5\%, 1\%, 2\%, 5\%\}$, với ba mức chất lượng scorer (dữ liệu tổng
+hợp) hoặc ba scorer (logistic, gradient boosting, rule-based trên GUIDE). Grid
+đầy đủ còn thay đổi $\pi_{\min}/b \in \{0.25, 0.5, 0.75\}$, chính là floor mà
+design chủ động đánh đổi lấy phương sai (xem `docs/method.md`, mục 8). Bác bỏ
+nếu mức tiết kiệm audit trung vị ở cùng automation dưới 30% hoặc khoảng tin
+cậy chứa 0.
 
 ### E4: drift (H4a)
 
-Three scenarios: true-incident prevalence doubling, a new detector whose true
-incidents get less informative scores, and a degraded scorer. Drifts start at
-65% of the stream and are gradual (48 h ramp) or abrupt. P3 adapts its target
-with step $\gamma \in \{0.1, 0.5, 1\}$; calibration memory $K \in \{1, 3, 7\}$.
-Rejected if P3's deployment violation frequency exceeds $2\delta$ in most
-scenarios. On GUIDE: prevalence and scorer drift are injected into the scored
-table (the degraded scorer is the frozen model with its most important
-features corrupted); the new detector is a table prepared with detectors
-withheld from training.
+Ba kịch bản: tỷ lệ incident thật tăng gấp đôi, một detector mới có các
+incident thật mang score kém thông tin hơn, và scorer bị suy giảm. Drift bắt
+đầu ở 65% chiều dài stream và diễn ra từ từ (tăng dần trong 48 giờ) hoặc đột
+ngột. P3 điều chỉnh target với bước $\gamma \in \{0.1, 0.5, 1\}$; bộ nhớ
+calibration $K \in \{1, 3, 7\}$. Bác bỏ nếu tần suất deployment violation của
+P3 vượt $2\delta$ ở đa số kịch bản. Trên GUIDE: drift về tỷ lệ và drift của
+scorer được đưa vào bảng đã chấm điểm (scorer suy giảm là chính mô hình đã
+đóng băng nhưng các feature quan trọng nhất bị làm hỏng); detector mới là một
+bảng riêng được chuẩn bị với một số detector bị giữ lại khỏi huấn luyện.
 
-### E5: tenants (H4b)
+### E5: tenant (H4b)
 
-Pooled calibration (P1) against per-group certificates (P4) with
-$G \in \{2, 4, 8\}$ volume groups plus a group of new tenants, with or without
-density-ratio weights. All methods are evaluated on the same groups. Rejected
-if P4's reduction of worst-group violations is not significant (Wilcoxon,
-Holm, 5%).
+Calibration gộp (P1) so với chứng nhận theo nhóm (P4) với
+$G \in \{2, 4, 8\}$ nhóm theo khối lượng cộng một nhóm tenant mới, có hoặc
+không có density-ratio weights. Mọi phương pháp được đánh giá trên cùng các
+nhóm. Bác bỏ nếu mức giảm vi phạm ở nhóm xấu nhất của P4 không có ý nghĩa
+(Wilcoxon, Holm, 5%).
 
-### E6: label delay and noise (H4c)
+### E6: label delay và label nhiễu (H4c)
 
-Audit-delay medians of 4, 8, 24 and 48 hours on four-week synthetic streams
-(GUIDE streams are extended with bootstrap copies of S3). Only matured labels
-are used, so validity should hold and only automation should suffer. On GUIDE
-the label definition (BenignPositive counted as positive) and the decision
-time (0, 15, 60 minutes) are data-preparation factors. Rejected if P1 or P2
-violates (simultaneous lower bound above $\delta$).
+Trung vị audit delay 4, 8, 24 và 48 giờ trên stream tổng hợp dài bốn tuần
+(stream GUIDE được kéo dài bằng các bản bootstrap của S3). Chỉ label đã matured
+được dùng, nên tính hợp lệ phải được giữ và chỉ automation bị ảnh hưởng. Trên
+GUIDE, định nghĩa label (BenignPositive tính là dương) và thời điểm quyết định
+(0, 15, 60 phút) là các yếu tố ở bước chuẩn bị dữ liệu. Bác bỏ nếu P1 hoặc P2
+vi phạm (cận dưới đồng thời lớn hơn $\delta$).
 
-### E7: generality on alert-level data
+### E7: tính tổng quát trên dữ liệu cấp alert
 
-E1-E3 repeated in the main configuration on alert-level data: AIT-ADS
-(leave-one-scenario-out), public alert sets and SOC lab alerts, plus a
-low-prevalence synthetic stream. The conclusions of E1-E3 should keep their
-direction. Few true alerts per window: the budget is 5% and the memory 7
-windows.
+Lặp lại E1–E3 ở cấu hình chính trên dữ liệu cấp alert: AIT-ADS
+(leave-one-scenario-out), các bộ alert công khai và alert của SOC lab, cùng một
+stream tổng hợp tỷ lệ dương thấp. Kết luận của E1–E3 phải giữ nguyên chiều. Mỗi
+window có ít alert thật: budget là 5% và bộ nhớ là 7 window.
 
-### Ablations
+### Ablation
 
-One factor at a time around the main configuration for P1: estimator (HT,
-DR), grid size (50, 200, 1,000), window length, calibration memory, warm-up
-audit rate, $\delta$ and score quality. A poor scorer must reduce automation,
-never validity.
+Thay đổi từng yếu tố một quanh cấu hình chính cho P1: estimator (HT, DR), kích
+thước grid (50, 200, 1.000), độ dài window, bộ nhớ calibration, audit rate ở
+warm-up, $\delta$ và chất lượng score. Scorer kém phải làm giảm automation,
+không bao giờ làm mất tính hợp lệ.
 
-## Commands
+## Lệnh chạy
 
 ```bash
-make e3 PROFILE=full JOBS=16                 # one experiment
-make full JOBS=16                            # everything, synthetic
-make guide-runs PROFILE=full JOBS=16         # E1-E6 on the GUIDE table
+make e3 PROFILE=full JOBS=16                 # một thực nghiệm
+make full JOBS=16                            # mọi thực nghiệm, dữ liệu tổng hợp
+make guide-runs PROFILE=full JOBS=16         # E1–E6 trên bảng GUIDE
 python -m autoclose.experiments.run --exp e3 --table data/processed/guide_scored_rule.parquet
 python -m autoclose.experiments.run --exp e1 --set settings.delta=0.05 --streams 50
 make report
 ```
 
-`--set key=value` overrides any setting (`settings.*`, `data.*`); grid factors
-use the same keys, with `@m1,m2` to restrict a factor to some methods and
-`a+b` to vary two keys together.
+`--set key=value` ghi đè bất kỳ thiết lập nào (`settings.*`, `data.*`); các
+yếu tố của grid dùng cùng khóa, với `@m1,m2` để giới hạn một yếu tố cho một số
+phương pháp và `a+b` để thay đổi hai khóa cùng nhau.

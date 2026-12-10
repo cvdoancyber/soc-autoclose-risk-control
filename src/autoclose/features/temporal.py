@@ -1,14 +1,14 @@
-"""Feature helpers that never look into the future.
+"""Các hàm tạo feature không bao giờ nhìn vào tương lai.
 
-Rules enforced here and in the pipelines:
+Quy tắc được bảo đảm ở đây và trong các pipeline:
 
-* features of a decision unit use only evidence time-stamped at or before its
-  decision time;
-* statistics that use labels (historical true-positive rates of detectors and
-  tenants) are computed on the training phase S1 only and then frozen; for S1
-  units themselves they are computed out of fold, so a unit never sees its
-  own label;
-* vocabularies (which categories get their own column) are chosen on S1.
+* feature của một đơn vị quyết định chỉ dùng bằng chứng có dấu thời gian không
+  muộn hơn thời điểm quyết định của nó;
+* các thống kê dùng label (tỷ lệ true-positive lịch sử của detector và tenant)
+  chỉ được tính trên giai đoạn huấn luyện S1 rồi cố định; với chính các đơn vị
+  của S1, chúng được tính theo kiểu out-of-fold, nên một đơn vị không bao giờ
+  thấy label của chính nó;
+* bộ từ vựng (category nào có cột riêng) được chọn trên S1.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import pandas as pd
 
 
 def as_seconds(t) -> np.ndarray:
-    """Times as float seconds: datetimes relative to their minimum, numbers unchanged."""
+    """Thời gian dạng số giây (float): datetime tính tương đối so với giá trị nhỏ nhất, số giữ nguyên."""
     t = pd.Series(t).reset_index(drop=True)
     if pd.api.types.is_datetime64_any_dtype(t):
         return (t - t.min()).dt.total_seconds().to_numpy(dtype=float)
@@ -26,9 +26,9 @@ def as_seconds(t) -> np.ndarray:
 
 
 def assign_phases(t: pd.Series, fracs: tuple[float, float, float] = (0.4, 0.1, 0.5)) -> np.ndarray:
-    """Split units in time order: the first 40% S1, the next 10% S2, the rest S3."""
+    """Chia các đơn vị theo thứ tự thời gian: 40% đầu là S1, 10% kế tiếp là S2, phần còn lại là S3."""
     if abs(sum(fracs) - 1.0) > 1e-9:
-        raise ValueError("fractions must sum to 1")
+        raise ValueError("các tỷ lệ phải có tổng bằng 1")
     order = np.argsort(as_seconds(t), kind="mergesort")
     n = len(order)
     phase = np.empty(n, dtype=object)
@@ -40,7 +40,7 @@ def assign_phases(t: pd.Series, fracs: tuple[float, float, float] = (0.4, 0.1, 0
 
 
 def heldout_tenants(orgs: pd.Series, frac: float, seed: int = 0) -> set:
-    """Choose ``frac`` of the tenants to hold out entirely (new-tenant experiment E5)."""
+    """Chọn tỷ lệ ``frac`` tenant để giữ lại hoàn toàn (thực nghiệm tenant mới E5)."""
     uniq = np.array(sorted(pd.unique(orgs).tolist(), key=str))
     k = int(round(frac * uniq.size))
     rng = np.random.default_rng(seed)
@@ -48,12 +48,12 @@ def heldout_tenants(orgs: pd.Series, frac: float, seed: int = 0) -> set:
 
 
 def bayes_rate(successes: pd.Series, counts: pd.Series, prior_mean: float, strength: float) -> pd.Series:
-    """Smoothed rate ``(successes + strength * prior) / (counts + strength)``."""
+    """Tỷ lệ đã làm trơn ``(successes + strength * prior) / (counts + strength)``."""
     return (successes + strength * prior_mean) / (counts + strength)
 
 
 def time_blocks(t: pd.Series, n_blocks: int) -> np.ndarray:
-    """Contiguous time blocks used as folds for out-of-fold statistics."""
+    """Các khối thời gian liên tiếp dùng làm fold cho thống kê out-of-fold."""
     order = np.argsort(as_seconds(t), kind="mergesort")
     blocks = np.empty(len(order), dtype=int)
     for k, chunk in enumerate(np.array_split(order, n_blocks)):
@@ -69,10 +69,10 @@ def out_of_fold_rate(
     prior_mean: float,
     strength: float = 20.0,
 ) -> np.ndarray:
-    """Historical rate of ``labels`` per key, learned on training rows only.
+    """Tỷ lệ lịch sử của ``labels`` theo từng khóa, chỉ học trên các dòng huấn luyện.
 
-    Training rows get the rate from the other folds; all other rows get the
-    rate from the whole training set. Unknown keys get ``prior_mean``.
+    Dòng huấn luyện nhận tỷ lệ tính từ các fold khác; mọi dòng còn lại nhận tỷ lệ
+    tính trên toàn bộ tập huấn luyện. Khóa chưa biết nhận ``prior_mean``.
     """
     keys = pd.Series(np.asarray(keys))
     labels = pd.Series(np.asarray(labels, dtype=float))
@@ -95,9 +95,9 @@ def out_of_fold_rate(
 
 
 def trailing_count(times: pd.Series, groups: pd.Series, window: pd.Timedelta | float) -> np.ndarray:
-    """Number of earlier units of the same group within ``window`` before each unit (no labels).
+    """Số đơn vị trước đó cùng nhóm trong ``window`` trước mỗi đơn vị (không dùng label).
 
-    ``window`` is a ``Timedelta`` for datetime inputs, or a number in the units of ``times``.
+    ``window`` là một ``Timedelta`` với đầu vào datetime, hoặc một số theo đơn vị của ``times``.
     """
     tv = as_seconds(times)
     g = pd.Series(np.asarray(groups)).reset_index(drop=True)
@@ -120,9 +120,9 @@ def top_counts(
     k: int,
     prefix: str,
 ) -> pd.DataFrame:
-    """Per-unit counts of the ``k`` most frequent values (chosen on ``vocab_mask`` rows).
+    """Số đếm theo từng đơn vị của ``k`` giá trị phổ biến nhất (chọn trên các dòng ``vocab_mask``).
 
-    Other values are counted in ``<prefix>__other``.
+    Các giá trị khác được đếm vào ``<prefix>__other``.
     """
     values = pd.Series(np.asarray(values, dtype=object))
     unit = pd.Series(np.asarray(unit))
